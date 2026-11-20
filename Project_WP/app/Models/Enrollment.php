@@ -42,11 +42,12 @@ class Enrollment extends Model
 
 	public function user()
 	{
-		return $this->belongsTo(User::class, 'enr_user');
+    	return $this->belongsTo(User::class, 'enr_user', 'id');   //
 	}
 
 	public function course()
 	{
-		return $this->belongsTo(Course::class, 'enr_ID');
+	    return $this->belongsTo(Course::class, 'enr_course', 'crs_ID');  //
 	}
+
 }

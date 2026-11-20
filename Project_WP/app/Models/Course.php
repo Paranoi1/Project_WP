@@ -33,10 +33,27 @@ class Course extends Model
 		'crs_description'
 	];
 
-	public function enrollment()
+//ST
+
+	public function enrollments() 
 	{
-		return $this->hasOne(Enrollment::class, 'enr_ID');
+		return $this->hasMany(Enrollment::class, 'enr_course', 'crs_ID');
 	}
+
+	public function users()
+	{
+		return $this->belongsToMany(
+        	User::class,
+        	'enrollment',
+        	'enr_course',
+        	'enr_user',
+        	'crs_ID',
+        	'id'
+    	)->withPivot('enr_ID', 'enr_date');
+	}                   
+	
+	
+//END
 
 	public function forum()
 	{

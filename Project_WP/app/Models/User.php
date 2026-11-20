@@ -72,9 +72,21 @@ class User extends Model
 		return $this->hasMany(Attendance::class, 'atd_student');
 	}
 
-	public function enrollment()
+	public function enrollments()
 	{
-		return $this->hasOne(Enrollment::class, 'enr_user');
+	    return $this->hasMany(Enrollment::class, 'enr_user', 'id');
+	}
+
+	public function courses()
+	{
+ 	return $this->belongsToMany(
+        	Course::class,
+        	'enrollment',
+        	'enr_user',
+        	'enr_course', 
+        	'id',         
+        	'crs_ID'      
+    	)->withPivot('enr_ID', 'enr_date');
 	}
 
 	public function lectures()
