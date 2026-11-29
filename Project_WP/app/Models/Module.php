@@ -24,31 +24,31 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Module extends Model
 {
-	protected $table = 'module';
-	protected $primaryKey = 'mod_ID';
-	public $timestamps = false;
+    protected $table = 'module';
+    protected $primaryKey = 'mod_ID';
+    public $timestamps = false;
 
-	protected $casts = [
-		'mod_course' => 'int'
-	];
+    protected $casts = [
+        'mod_course' => 'int',
+    ];
 
-	protected $fillable = [
-		'mod_title',
-		'mod_course'
-	];
+    protected $fillable = [
+        'mod_title',
+        'mod_course',
+    ];
 
-	public function course()
-	{
-		return $this->belongsTo(Course::class, 'mod_course');
-	}
+    public function course()
+    {
+        return $this->belongsTo(Course::class, 'mod_course', 'crs_ID');
+    }
 
-	public function assignments()
-	{
-		return $this->hasMany(Assignment::class, 'sgn_module');
-	}
+    public function assignments()
+    {
+        return $this->hasMany(Assignment::class, 'sgn_module', 'mod_ID');
+    }
 
-	public function lectures()
-	{
-		return $this->hasMany(Lecture::class, 'lct_module');
-	}
+    public function lectures()
+    {
+        return $this->hasMany(Lecture::class, 'lct_module', 'mod_ID');
+    }
 }

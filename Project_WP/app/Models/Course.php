@@ -24,44 +24,39 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Course extends Model
 {
-	protected $table = 'course';
-	protected $primaryKey = 'crs_ID';
-	public $timestamps = false;
+protected $table = 'course';
+    protected $primaryKey = 'crs_ID';
+    public $timestamps = false;
 
-	protected $fillable = [
-		'crs_title',
-		'crs_description'
-	];
+    protected $fillable = [
+        'crs_title',
+        'crs_description',
+    ];
 
-//ST
-
-	public function enrollments() 
+	public function enrollment()
 	{
-		return $this->hasMany(Enrollment::class, 'enr_course', 'crs_ID');
-	}
-
-	public function users()
-	{
-		return $this->belongsToMany(
-        	User::class,
-        	'enrollment',
-        	'enr_course',
-        	'enr_user',
-        	'crs_ID',
-        	'id'
-    	)->withPivot('enr_ID', 'enr_date');
-	}                   
-	
-	
-//END
-
-	public function forum()
-	{
-		return $this->hasOne(Forum::class, 'frm_ID');
+		return $this->hasOne(Enrollment::class, 'enr_ID');
 	}
 
 	public function modules()
+    {
+        return $this->hasMany(Module::class, 'mod_course', 'crs_ID');
+    }
+
+    public function forums()
+    {
+        return $this->hasMany(Forum::class, 'frm_course', 'crs_ID');
+    }
+
+	public function users()
 	{
-		return $this->hasMany(Module::class, 'mod_course');
+    return $this->belongsToMany(
+        User::class,
+        'enrollment',
+        'enr_course',
+        'enr_user',
+        'crs_ID',
+        'id'
+    )->withPivot('enr_ID', 'enr_date');
 	}
 }

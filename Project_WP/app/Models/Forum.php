@@ -24,27 +24,27 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Forum extends Model
 {
-	protected $table = 'forum';
-	protected $primaryKey = 'frm_ID';
-	public $timestamps = false;
+    protected $table = 'forum';
+    protected $primaryKey = 'frm_ID';
+    public $timestamps = false;
 
-	protected $casts = [
-		'frm_course' => 'int'
-	];
+    protected $casts = [
+        'frm_course' => 'int',
+    ];
 
-	protected $fillable = [
-		'frm_title',
-		'frm_desc',
-		'frm_course'
-	];
+    protected $fillable = [
+        'frm_title',
+        'frm_desc',
+        'frm_course',
+    ];
 
-	public function course()
-	{
-		return $this->belongsTo(Course::class, 'frm_ID');
-	}
+    public function course()
+    {
+        return $this->belongsTo(Course::class, 'frm_course', 'crs_ID');
+    }
 
-	public function publications()
-	{
-		return $this->hasMany(Publication::class, 'pbl_forum');
-	}
+    public function publications()
+    {
+        return $this->hasMany(Publication::class, 'pbl_forum', 'frm_ID');
+    }
 }

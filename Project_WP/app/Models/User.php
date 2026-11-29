@@ -9,6 +9,7 @@ namespace App\Models;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Auth\User as Authenticatable;
 
 /**
  * Class User
@@ -34,7 +35,9 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @package App\Models
  */
-class User extends Model
+
+
+class User extends Authenticatable
 {
 	protected $table = 'users';
 
@@ -72,21 +75,9 @@ class User extends Model
 		return $this->hasMany(Attendance::class, 'atd_student');
 	}
 
-	public function enrollments()
+	public function enrollment()
 	{
-	    return $this->hasMany(Enrollment::class, 'enr_user', 'id');
-	}
-
-	public function courses()
-	{
- 	return $this->belongsToMany(
-        	Course::class,
-        	'enrollment',
-        	'enr_user',
-        	'enr_course', 
-        	'id',         
-        	'crs_ID'      
-    	)->withPivot('enr_ID', 'enr_date');
+		return $this->hasOne(Enrollment::class, 'enr_user');
 	}
 
 	public function lectures()
@@ -107,5 +98,18 @@ class User extends Model
 	public function submissions()
 	{
 		return $this->hasMany(Submission::class, 'sbm_reviewedBy');
+	}
+
+		
+	public function courses()
+	{
+ 	return $this->belongsToMany(
+        	Course::class,
+        	'enrollment',
+        	'enr_user',
+        	'enr_course', 
+        	'id',         
+        	'crs_ID'      
+    	)->withPivot('enr_ID', 'enr_date');
 	}
 }
