@@ -33,27 +33,29 @@ class Submission extends Model
 
 	protected $casts = [
 		'sbm_StudentAssignment' => 'int',
-		'sbm_score' => 'float',
-		'sbm_date' => 'datetime',
-		'sbm_reviewedBy' => 'int'
+		'sbm_score' 			=> 'float',
+		'sbm_date'				=> 'datetime',
+		'sbm_reviewedBy' 		=> 'int'
 	];
 
 	protected $fillable = [
-		'sbm_content',
-		'sbm_StudentAssignment',
-		'sbm_score',
-		'sbm_feedback',
-		'sbm_date',
-		'sbm_reviewedBy'
+'sbm_content',
+        'sbm_file_path',
+        'sbm_file_name',
+        'sbm_StudentAssignment',
+        'sbm_score',
+        'sbm_feedback',
+        'sbm_date',
+        'sbm_reviewedBy',
 	];
 
 	public function studentassignment()
-	{
-		return $this->belongsTo(Studentassignment::class, 'sbm_StudentAssignment');
-	}
+    {
+        return $this->belongsTo(Studentassignment::class, 'sbm_StudentAssignment', 'stSgn_ID');
+    }
 
-	public function user()
-	{
-		return $this->belongsTo(User::class, 'sbm_reviewedBy');
-	}
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'sbm_reviewedBy', 'id');
+    }
 }

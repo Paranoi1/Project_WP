@@ -13,6 +13,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TeacherController extends Controller
 {
@@ -137,4 +139,21 @@ class TeacherController extends Controller
 
         return back()->with('success', 'Attendance record removed.');
     }
+
+
+    public function downloadSubmissionFile(Request $request, int $submissionId): StreamedResponse
+    {
+    $submission = Submission::findOrFail($submissionId);
+
+    if (!$submission->sbm_file_path || !Storage::disk('local')->exists($submission->sbm_file_path)) {
+        abort(404, 'File not found.');
+    }
+
+    if ($request->boolean('download')) {
+        return Storage::disk('local')->download($submission->sbm_file_path, $submission->sbm_file_name);
+    }
+
+    return Storage::disk('local')->response($submission->sbm_file_path, $submission->sbm_file_name);
+    }
+    // Route to download submission file ^
 }

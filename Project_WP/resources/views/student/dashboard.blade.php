@@ -91,19 +91,28 @@
         </section>
     </main>
 
-    <dialog id="assignment-modal">
+    <<dialog id="assignment-modal">
         <h2 id="modal-title">Assignment</h2>
         <p><strong>Course / Subject:</strong> <span id="modal-course"></span></p>
         <p><strong>Deadline:</strong> <span id="modal-deadline"></span></p>
         <p><strong>Max Score:</strong> <span id="modal-max-score"></span></p>
         <p><strong>Status:</strong> <span id="modal-status"></span></p>
         <p id="modal-submitted-row" style="display: none;"><strong>Your Answer:</strong> <span id="modal-submitted-content"></span></p>
+        <p id="modal-file-row" style="display: none;">
+            <strong>Attached File:</strong>
+            <a id="modal-file-view" href="#" target="_blank">View File</a> |
+            <a id="modal-file-download" href="#">Download</a>
+        </p>
         <p id="modal-feedback-row" style="display: none;"><strong>Teacher Feedback:</strong> <span id="modal-feedback"></span></p>
 
-        <form id="modal-upload-form" method="POST" action="">
+        <form id="modal-upload-form" method="POST" action="" enctype="multipart/form-data">
             @csrf
-            <label>Your Solution / Link (max 200 chars):</label><br>
-            <textarea name="sbm_content" rows="3" cols="45" maxlength="200" required></textarea><br><br>
+            <label>Your Solution / Comment:</label><br>
+            <textarea name="sbm_content" rows="3" cols="45" maxlength="2000" placeholder="Write your answer or notes..."></textarea><br><br>
+
+            <label>Attach File (optional, max 10 MB):</label><br>
+            <input type="file" name="sbm_file"><br><br>
+
             <button type="submit">Submit Work</button>
         </form>
         <br>
@@ -211,6 +220,18 @@
                 subRow.style.display = 'none';
             }
 
+            const fileRow = document.getElementById('modal-file-row');
+            if (item.file_url) {
+                const viewLink = document.getElementById('modal-file-view');
+                const downloadLink = document.getElementById('modal-file-download');
+                viewLink.innerText = `View (${item.file_name})`;
+                viewLink.href = item.file_url;
+                downloadLink.href = `${item.file_url}?download=1`;
+                fileRow.style.display = 'block';
+            } else {
+                fileRow.style.display = 'none';
+            }
+
             const fbRow = document.getElementById('modal-feedback-row');
             if (item.feedback) {
                 document.getElementById('modal-feedback').innerText = item.feedback;
@@ -220,15 +241,11 @@
             }
 
             const form = document.getElementById('modal-upload-form');
+            form.reset();
             form.action = `/student/assignments/${item.id}/submit`;
             form.style.display = item.status === 'submitted' ? 'none' : 'block';
 
             document.getElementById('assignment-modal').showModal();
-        }
-
-        const initialTab = new URLSearchParams(window.location.search).get('tab');
-        if (initialTab) {
-            switchTab(initialTab);
         }
     </script>
 </body>

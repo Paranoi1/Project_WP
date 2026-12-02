@@ -11,7 +11,9 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StudentController extends Controller
 {
@@ -93,6 +95,11 @@ class StudentController extends Controller
                         'max_score'         => $assignment->sgn_maxScore,
                         'status'            => $latestSubmission ? 'submitted' : 'not_submitted',
                         'submitted_content' => $latestSubmission?->sbm_content,
+                        'file_name'         => $latestSubmission?->sbm_file_name,
+                        'file_url'          => $latestSubmission?->sbm_file_path
+                            ? route('student.submissions.file', $latestSubmission->sbm_ID)
+
+                            : null,
                         'score'             => $latestSubmission?->sbm_score,
                         'feedback'          => $latestSubmission?->sbm_feedback,
                     ];
@@ -136,8 +143,21 @@ class StudentController extends Controller
         $assignment = Assignment::findOrFail($assignmentId);
 
         $data = $request->validate([
-            'sbm_content' => 'required|string|max:200',
+            'sbm_content' => ['required_without:sbm_file', 'nullable', 'string', 'max:2000'],
+            'sbm_file'    => ['required_without:sbm_content', 'nullable', 'file', 'max:10240'],
+        ], [
+            'sbm_content.required_without' => 'Please enter a text answer or attach a file.',
+            'sbm_file.required_without'    => 'Please attach a file or enter a text answer.',
         ]);
+
+        $filePath = null;
+        $fileName = null;
+
+        if ($request->hasFile('sbm_file')) {
+            $file = $request->file('sbm_file');
+            $filePath = $file->store('submissions');
+            $fileName = $file->getClientOriginalName();
+        }
 
         $studentAssignment = Studentassignment::firstOrCreate([
             'stSgn_student'    => Auth::id(),
@@ -145,7 +165,9 @@ class StudentController extends Controller
         ]);
 
         Submission::create([
-            'sbm_content'           => $data['sbm_content'],
+            'sbm_content'           => $data['sbm_content'] ?? null,
+            'sbm_file_path'         => $filePath,
+            'sbm_file_name'         => $fileName,
             'sbm_StudentAssignment' => $studentAssignment->stSgn_ID,
             'sbm_score'             => null,
             'sbm_feedback'          => null,
@@ -154,6 +176,25 @@ class StudentController extends Controller
         ]);
 
         return back()->with('success', 'Assignment submitted successfully.');
+    }
+
+    public function downloadSubmissionFile(Request $request, int $submissionId): StreamedResponse
+    {
+        $submission = Submission::with('studentassignment')->findOrFail($submissionId);
+
+        if ($submission->studentassignment?->stSgn_student !== Auth::id()) {
+            abort(403, 'Access denied.');
+        }
+
+        if (!$submission->sbm_file_path || !Storage::disk('local')->exists($submission->sbm_file_path)) {
+            abort(404, 'File not found.');
+        }
+
+        if ($request->boolean('download')) {
+            return Storage::disk('local')->download($submission->sbm_file_path, $submission->sbm_file_name);
+        }
+
+        return Storage::disk('local')->response($submission->sbm_file_path, $submission->sbm_file_name);
     }
 
     public function storePublication(Request $request, int $forumId): RedirectResponse
