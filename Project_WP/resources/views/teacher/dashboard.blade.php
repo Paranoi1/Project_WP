@@ -169,7 +169,16 @@
                                 @foreach ($stAssign->submissions->sortByDesc('sbm_ID') as $sub)
                                     <div style="background: #f6f6f6; padding: 10px; margin-bottom: 8px;">
                                         <p><strong>Student:</strong> {{ $stAssign->user->name ?? 'ID ' . $stAssign->stSgn_student }} | <strong>Submitted:</strong> {{ $sub->sbm_date?->format('d.m.Y') }}</p>
-                                        <p><strong>Answer:</strong> {{ $sub->sbm_content }}</p>
+                                        <p><strong>Answer:</strong> {{ $sub->sbm_content ?: 'No text provided' }}</p>
+
+                                        @if ($sub->sbm_file_path)
+                                            <p>
+                                                <strong>Attached File:</strong> {{ $sub->sbm_file_name }} —
+                                                <a href="{{ route('teacher.submissions.file', $sub->sbm_ID) }}" target="_blank">View File</a> |
+                                                <a href="{{ route('teacher.submissions.file', ['submission' => $sub->sbm_ID, 'download' => 1]) }}">Download</a>
+                                            </p>
+                                        @endif
+
                                         <form action="{{ route('teacher.submissions.grade', $sub->sbm_ID) }}" method="POST">
                                             @csrf
                                             <label>Score (0–{{ $assignment->sgn_maxScore }}):</label>
