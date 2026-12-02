@@ -144,7 +144,7 @@
         function openCourse(courseId) {
             const course = coursesData[courseId];
             if (!course) return;
-
+            
             document.getElementById('tab-courses').style.display = 'none';
             document.getElementById('course-details').style.display = 'block';
             document.getElementById('course-title').innerText = course.title;
@@ -182,7 +182,17 @@
 
             modulesContainer.innerHTML = course.modules.map(m => {
                 const lecturesHtml = m.lectures.length
-                    ? m.lectures.map(l => `<li><strong>${escapeHtml(l.title)}</strong> (${escapeHtml(l.date)}) — ${escapeHtml(l.description)} <em>[${l.attended ? 'Present at ' + l.entered_at : 'Not marked'}]</em></li>`).join('')
+                    ? m.lectures.map(l => {
+                        const descPart = l.description ? ` — ${escapeHtml(l.description)}` : '';
+                        const filePart = l.file_url
+                            ? ` | File: <a href="${l.file_url}" target="_blank">View (${escapeHtml(l.file_name)})</a> / <a href="${l.file_url}?download=1">Download</a>`
+                            : '';
+
+                        return `<li>
+                            <strong>${escapeHtml(l.title)}</strong> (${escapeHtml(l.date)})${descPart}${filePart}
+                            <em>[${l.attended ? 'Present at ' + l.entered_at : 'Not marked'}]</em>
+                        </li>`;
+                    }).join('')
                     : '<li>No lectures in this subject.</li>';
 
                 const assignmentsHtml = m.assignments.length

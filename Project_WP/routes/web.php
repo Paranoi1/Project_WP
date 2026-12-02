@@ -103,6 +103,10 @@ Route::middleware(['auth', 'teacher'])
         Route::get('/submissions/{submission}/file', [TeacherController::class, 'downloadSubmissionFile'])
             ->name('submissions.file');
         // Route to download submission file 
+
+        Route::get('/lectures/{lecture}/file', [TeacherController::class, 'downloadLectureFile'])
+            ->name('lectures.file');
+        // Route to download lecture file
     });
 
 
@@ -123,7 +127,11 @@ Route::middleware(['auth', 'student'])
 
         Route::get('/submissions/{submission}/file', [StudentController::class, 'downloadSubmissionFile'])
             ->name('submissions.file');
-        // Route to download submission file ^
+        // Route to download submission file
+
+        Route::get('/lectures/{lecture}/file', [StudentController::class, 'downloadLectureFile'])
+            ->name('lectures.file');
+        // Route to download lecture file
     });
 
 require __DIR__.'/auth.php';

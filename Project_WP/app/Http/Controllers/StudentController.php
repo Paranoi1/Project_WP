@@ -67,6 +67,10 @@ class StudentController extends Controller
                         'id'          => $lecture->lct_ID,
                         'title'       => $lecture->lct_title,
                         'description' => $lecture->lct_description,
+                        'file_name'   => $lecture->lct_file_name,
+                        'file_url'    => $lecture->lct_file_path
+                            ? route('student.lectures.file', $lecture->lct_ID)
+                            : null,
                         'date'        => $lectureDate,
                         'attended'    => (bool) $attRecord,
                         'entered_at'  => $attRecord ? \Carbon\Carbon::parse($attRecord->atd_enteredAt)->format('H:i') : null,
@@ -196,6 +200,30 @@ class StudentController extends Controller
 
         return Storage::disk('local')->response($submission->sbm_file_path, $submission->sbm_file_name);
     }
+
+    public function downloadLectureFile(Request $request, int $lectureId): StreamedResponse
+    {
+        $lecture = Lecture::findOrFail($lectureId);
+
+        $isEnrolled = Auth::user()->courses()
+            ->whereHas('modules', fn($q) => $q->where('mod_ID', $lecture->lct_module))
+            ->exists();
+
+        if (!$isEnrolled) {
+            abort(403, 'Access denied.');
+        }
+
+        if (!$lecture->lct_file_path || !Storage::disk('local')->exists($lecture->lct_file_path)) {
+            abort(404, 'File not found.');
+        }
+
+        if ($request->boolean('download')) {
+            return Storage::disk('local')->download($lecture->lct_file_path, $lecture->lct_file_name);
+        }
+
+        return Storage::disk('local')->response($lecture->lct_file_path, $lecture->lct_file_name);
+    }
+    // Route to download lecture file ^
 
     public function storePublication(Request $request, int $forumId): RedirectResponse
     {

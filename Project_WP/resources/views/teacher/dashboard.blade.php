@@ -37,7 +37,7 @@
     <main>
         <section id="teacher-tab-lectures">
             <h1>Add Lecture to Subject (Module)</h1>
-            <form action="{{ route('teacher.lectures.store') }}" method="POST">
+            <form action="{{ route('teacher.lectures.store') }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 <label>Course / Subject:</label><br>
                 <select name="lct_module" required>
@@ -50,19 +50,45 @@
                     @endforeach
                 </select><br><br>
 
-                <label>Lecture Title (max 30 chars):</label><br>
-                <input type="text" name="lct_title" maxlength="30" required><br><br>
+                <label>Lecture Title (max 100 chars):</label><br>
+                <input type="text" name="lct_title" maxlength="100" required><br><br>
 
-                <label>Description / Material Link:</label><br>
-                <textarea name="lct_description" rows="3" cols="50" maxlength="200" required></textarea><br><br>
+                <label>Description / Material Notes (optional if file attached):</label><br>
+                <textarea name="lct_description" rows="3" cols="50" maxlength="2000"></textarea><br><br>
+
+                <label>Attach Lecture File (PDF, DOCX, slides, etc., max 20 MB):</label><br>
+                <input type="file" name="lct_file"><br><br>
 
                 <label>Date:</label><br>
                 <input type="date" name="lct_date" required><br><br>
 
                 <button type="submit">Add Lecture</button>
             </form>
-        </section>
 
+            <hr>
+            <h3>Existing Subject Lectures</h3>
+            @foreach ($courses as $course)
+                @foreach ($course->modules as $module)
+                    @foreach ($module->lectures as $lecture)
+                        <div style="border-bottom: 1px solid #ddd; padding: 8px 0;">
+                            <strong>[{{ $course->crs_title }} — {{ $module->mod_title }}] {{ $lecture->lct_title }}</strong>
+                            ({{ $lecture->lct_date?->format('d.m.Y') }})
+                            @if ($lecture->lct_description)
+                                <p>{{ $lecture->lct_description }}</p>
+                            @endif
+                            @if ($lecture->lct_file_path)
+                                <p>
+                                    <strong>File:</strong> {{ $lecture->lct_file_name }} —
+                                    <a href="{{ route('teacher.lectures.file', $lecture->lct_ID) }}" target="_blank">View File</a> |
+                                    <a href="{{ route('teacher.lectures.file', ['lecture' => $lecture->lct_ID, 'download' => 1]) }}">Download</a>
+                                </p>
+                            @endif
+                        </div>
+                    @endforeach
+                @endforeach
+            @endforeach
+        </section>
+        
         <section id="teacher-tab-assignments" style="display: none;">
             <h1>Create Assignment in Subject (Module)</h1>
             <form action="{{ route('teacher.assignments.store') }}" method="POST">

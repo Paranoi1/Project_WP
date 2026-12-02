@@ -28,36 +28,38 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Lecture extends Model
 {
-	protected $table = 'lecture';
-	protected $primaryKey = 'lct_ID';
-	public $timestamps = false;
+    protected $table = 'lecture';
+    protected $primaryKey = 'lct_ID';
+    public $timestamps = false;
 
-	protected $casts = [
-		'lct_date' => 'datetime',
-		'lct_lecturer' => 'int',
-		'lct_module' => 'int'
-	];
+    protected $casts = [
+        'lct_date'     => 'datetime',
+        'lct_lecturer' => 'int',
+        'lct_module'   => 'int',
+    ];
 
-	protected $fillable = [
-		'lct_title',
-		'lct_description',
-		'lct_date',
-		'lct_lecturer',
-		'lct_module'
-	];
+    protected $fillable = [
+        'lct_title',
+        'lct_description',
+        'lct_file_path',
+        'lct_file_name',
+        'lct_date',
+        'lct_lecturer',
+        'lct_module',
+    ];
 
-	public function module()
-	{
-		return $this->belongsTo(Module::class, 'lct_module');
-	}
+    public function module()
+    {
+        return $this->belongsTo(Module::class, 'lct_module', 'mod_ID');
+    }
 
-	public function user()
-	{
-		return $this->belongsTo(User::class, 'lct_lecturer');
-	}
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'lct_lecturer', 'id');
+    }
 
-	public function attendances()
-	{
-		return $this->hasMany(Attendance::class, 'atd_lecture');
-	}
+    public function attendances()
+    {
+        return $this->hasMany(Attendance::class, 'atd_lecture', 'lct_ID');
+    }
 }

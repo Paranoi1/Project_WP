@@ -39,17 +39,54 @@ class TeacherController extends Controller
     public function storeLecture(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'lct_module'      => 'required|exists:module,mod_ID',
-            'lct_title'       => 'required|string|max:30',
-            'lct_description' => 'required|string|max:200',
-            'lct_date'        => 'required|date',
+            'lct_module'      => ['required', 'exists:module,mod_ID'],
+            'lct_title'       => ['required', 'string', 'max:100'],
+            'lct_description' => ['required_without:lct_file', 'nullable', 'string', 'max:2000'],
+            'lct_file'        => ['required_without:lct_description', 'nullable', 'file', 'max:20480'],
+            'lct_date'        => ['required', 'date'],
+        ], [
+            'lct_description.required_without' => 'Please enter a lecture description or attach a file.',
+            'lct_file.required_without'        => 'Please attach a lecture file or enter a description.',
         ]);
 
-        $data['lct_lecturer'] = Auth::id();
-        Lecture::create($data);
+        $filePath = null;
+        $fileName = null;
+
+        if ($request->hasFile('lct_file')) {
+            $file = $request->file('lct_file');
+            $filePath = $file->store('lectures');
+            $fileName = $file->getClientOriginalName();
+        }
+
+        Lecture::create([
+            'lct_module'      => $data['lct_module'],
+            'lct_title'       => $data['lct_title'],
+            'lct_description' => $data['lct_description'] ?? null,
+            'lct_file_path'   => $filePath,
+            'lct_file_name'   => $fileName,
+            'lct_date'        => $data['lct_date'],
+            'lct_lecturer'    => Auth::id(),
+        ]);
 
         return back()->with('success', 'Lecture added to the subject.');
     }
+    // Route to download lecture file ^
+
+    public function downloadLectureFile(Request $request, int $lectureId): StreamedResponse
+    {
+        $lecture = Lecture::findOrFail($lectureId);
+
+        if (!$lecture->lct_file_path || !Storage::disk('local')->exists($lecture->lct_file_path)) {
+            abort(404, 'File not found.');
+        }
+
+        if ($request->boolean('download')) {
+            return Storage::disk('local')->download($lecture->lct_file_path, $lecture->lct_file_name);
+        }
+
+        return Storage::disk('local')->response($lecture->lct_file_path, $lecture->lct_file_name);
+    }
+    // Route to download lecture file ^
 
     public function storeAssignment(Request $request): RedirectResponse
     {
