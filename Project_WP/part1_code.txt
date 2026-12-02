@@ -1,0 +1,2660 @@
+﻿===== bootstrap\app.php =====
+<?php
+
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+    )
+    ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias([
+            'admin'   => \App\Http\Middleware\AdminMiddleware::class,
+            'teacher' => \App\Http\Middleware\TeacherMiddleware::class,
+            'student' => \App\Http\Middleware\StudentMiddleware::class,
+        ]);
+    })
+    ->withExceptions(function (Exceptions $exceptions): void {
+        //
+    }) ->create();
+
+
+===== routes\auth.php =====
+<?php
+
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\ConfirmablePasswordController;
+use App\Http\Controllers\Auth\EmailVerificationNotificationController;
+use App\Http\Controllers\Auth\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\NewPasswordController;
+use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\Auth\PasswordResetLinkController;
+use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Auth\VerifyEmailController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('guest')->group(function () {
+    Route::get('register', [RegisteredUserController::class, 'create'])
+        ->name('register');
+
+    Route::post('register', [RegisteredUserController::class, 'store']);
+
+    Route::get('login', [AuthenticatedSessionController::class, 'create'])
+        ->name('login');
+
+    Route::post('login', [AuthenticatedSessionController::class, 'store']);
+
+    Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
+        ->name('password.request');
+
+    Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
+        ->name('password.email');
+
+    Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
+        ->name('password.reset');
+
+    Route::post('reset-password', [NewPasswordController::class, 'store'])
+        ->name('password.store');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('verify-email', EmailVerificationPromptController::class)
+        ->name('verification.notice');
+
+    Route::get('verify-email/{id}/{hash}', VerifyEmailController::class)
+        ->middleware(['signed', 'throttle:6,1'])
+        ->name('verification.verify');
+
+    Route::post('email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('verification.send');
+
+    Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])
+        ->name('password.confirm');
+
+    Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
+
+    Route::put('password', [PasswordController::class, 'update'])->name('password.update');
+
+    Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
+        ->name('logout');
+
+    
+});
+
+
+===== routes\console.php =====
+<?php
+
+use Illuminate\Foundation\Inspiring;
+use Illuminate\Support\Facades\Artisan;
+
+Artisan::command('inspire', function () {
+    $this->comment(Inspiring::quote());
+})->purpose('Display an inspiring quote');
+
+
+===== routes\web.php =====
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\StudentController;
+use App\Http\Controllers\TeacherController;
+use App\Http\Controllers\Admin\ClassController;
+use App\Http\Controllers\Admin\ModuleController;
+use App\Http\Controllers\Admin\CourseUserController;
+use App\Http\Controllers\Student\CalendarController;
+
+Route::get('/', function () {
+    return view('welcome');
+});
+
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    ->middleware(['auth'])
+    ->name('dashboard');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+// Admin routes
+Route::middleware(['auth', 'admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('/classes', [ClassController::class, 'index'])
+            ->name('classes.index');
+
+        Route::post('/classes', [ClassController::class, 'store'])
+            ->name('classes.store');
+
+        Route::post('/enrollments', [ClassController::class, 'storeEnrollment'])
+            ->name('enrollments.store');
+
+        Route::post('/users', [ClassController::class, 'storeUser'])
+            ->name('users.store');
+
+        Route::get('/classes/{courseId}/modules', [ModuleController::class, 'index'])
+            ->name('classes.modules.index');
+
+        Route::post('/classes/{courseId}/modules', [ModuleController::class, 'store'])
+            ->name('classes.modules.store');
+
+        Route::put('/classes/{courseId}/modules/{moduleId}',[ModuleController::class, 'update'])
+            ->name('classes.modules.update');
+
+        Route::delete('/classes/{courseId}/modules/{moduleId}',[ModuleController::class, 'destroy'])
+            ->name('classes.modules.destroy');
+
+        Route::get('/classes/{courseId}/modules/manage', [ModuleController::class, 'manage'])
+            ->name('classes.modules.manage');
+
+        Route::get('/classes/{courseId}/users', [CourseUserController::class, 'index'])
+            ->name('classes.users.index');
+
+        Route::post('/classes/{courseId}/users', [CourseUserController::class, 'store'])
+            ->name('classes.users.store');
+
+        Route::delete('/classes/{courseId}/users/{userId}', [CourseUserController::class, 'destroy'])
+            ->name('classes.users.destroy');
+
+        Route::post('/enrollments', [ClassController::class, 'storeEnrollment'])
+            ->name('enrollments.store');
+
+        Route::post('/users', [ClassController::class, 'storeUser'])
+            ->name('users.store');
+    });
+// Teacher routes
+Route::middleware(['auth', 'teacher'])
+    ->prefix('teacher')
+    ->name('teacher.')
+    ->group(function () {
+        Route::get('/dashboard', [TeacherController::class, 'index'])
+            ->name('dashboard');
+
+        Route::post('/lectures', [TeacherController::class, 'storeLecture'])
+            ->name('lectures.store');
+
+        Route::post('/assignments', [TeacherController::class, 'storeAssignment'])
+            ->name('assignments.store');
+
+        Route::post('/forums', [TeacherController::class, 'storeForum'])
+            ->name('forums.store');
+
+        Route::post('/publications', [TeacherController::class, 'storePublication'])
+            ->name('publications.store');
+
+        Route::post('/submissions/{submission}/grade', [TeacherController::class, 'gradeSubmission'])
+            ->name('submissions.grade');
+
+        Route::post('/attendances', [TeacherController::class, 'storeAttendance'])
+            ->name('attendances.store');
+
+        Route::delete('/attendances/{attendance}', [TeacherController::class, 'destroyAttendance'])
+            ->name('attendances.destroy');
+
+        Route::get('/submissions/{submission}/file', [TeacherController::class, 'downloadSubmissionFile'])
+            ->name('submissions.file');
+        // Route to download submission file 
+
+        Route::get('/lectures/{lecture}/file', [TeacherController::class, 'downloadLectureFile'])
+            ->name('lectures.file');
+        // Route to download lecture file
+    });
+
+
+
+// Student routes
+Route::middleware(['auth', 'student'])
+    ->prefix('student')
+    ->name('student.')
+    ->group(function () {
+        Route::get('/dashboard', [StudentController::class, 'index'])
+            ->name('dashboard');
+
+        Route::post('/assignments/{assignment}/submit', [StudentController::class, 'submitAssignment'])
+            ->name('assignments.submit');
+
+        Route::post('/forums/{forum}/publications', [StudentController::class, 'storePublication'])
+            ->name('publications.store');
+
+        Route::get('/submissions/{submission}/file', [StudentController::class, 'downloadSubmissionFile'])
+            ->name('submissions.file');
+        // Route to download submission file
+
+        Route::get('/lectures/{lecture}/file', [StudentController::class, 'downloadLectureFile'])
+            ->name('lectures.file');
+        // Route to download lecture file
+    });
+    
+
+require __DIR__.'/auth.php';
+
+===== app\Http\Controllers\Controller.php =====
+<?php
+
+namespace App\Http\Controllers;
+
+abstract class Controller
+{
+    //
+}
+
+
+===== app\Http\Controllers\CourseController.php =====
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use Illuminate\View\View;
+
+class CourseController extends Controller
+{
+    /**
+     * РџРѕРёСЃРє РєСѓСЂСЃРѕРІ С‚РµРєСѓС‰РµРіРѕ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ (ID = 1) Рё РїРµСЂРµРґР°С‡Р° РёС… РІ РїСЂРµРґСЃС‚Р°РІР»РµРЅРёРµ.
+     */
+    public function myCourses(): View
+    {
+        $currentUserId = 1;
+
+        // РќР°С…РѕРґРёРј РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ СЃ ID = 1 Рё СЃСЂР°Р·Сѓ РїРѕРґРіСЂСѓР¶Р°РµРј РµРіРѕ РєСѓСЂСЃС‹ (Eager Loading)
+        $user = User::with('courses')->findOrFail($currentUserId);
+        $courses = $user->courses;
+
+        return view('courses.index', compact('user', 'courses'));
+    }
+}
+
+===== app\Http\Controllers\DashboardController.php =====
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
+use App\Models\User;
+
+class DashboardController extends Controller
+{
+    public function index(): View
+    {
+        $user = User::with('role')->find(Auth::id());
+
+        return view('dashboard', compact('user'));
+    }
+}
+
+===== app\Http\Controllers\ProfileController.php =====
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\ProfileUpdateRequest;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Redirect;
+use Illuminate\View\View;
+
+class ProfileController extends Controller
+{
+    /**
+     * Display the user's profile form.
+     */
+    public function edit(Request $request): View
+    {
+        return view('profile.edit', [
+            'user' => $request->user(),
+        ]);
+    }
+
+    /**
+     * Update the user's profile information.
+     */
+    public function update(ProfileUpdateRequest $request): RedirectResponse
+    {
+        $request->user()->fill($request->validated());
+
+        if ($request->user()->isDirty('email')) {
+            $request->user()->email_verified_at = null;
+        }
+
+        $request->user()->save();
+
+        return Redirect::route('profile.edit')->with('status', 'profile-updated');
+    }
+
+    /**
+     * Delete the user's account.
+     */
+    public function destroy(Request $request): RedirectResponse
+    {
+        $request->validateWithBag('userDeletion', [
+            'password' => ['required', 'current_password'],
+        ]);
+
+        $user = $request->user();
+
+        Auth::logout();
+
+        $user->delete();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return Redirect::to('/');
+    }
+}
+
+
+===== app\Http\Controllers\StudentController.php =====
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Assignment;
+use App\Models\Forum;
+use App\Models\Publication;
+use App\Models\Studentassignment;
+use App\Models\Submission;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class StudentController extends Controller
+{
+    public function index(): View
+    {
+        $user = User::with([
+            'role',
+            'courses.forums.publications.user',
+            'courses.modules.assignments',
+            'courses.modules.lectures',
+            'studentassignments.submissions',
+            'attendances',
+        ])->findOrFail(Auth::id());
+
+        $courses = $user->courses;
+        $studentAssignmentsMap = $user->studentassignments->keyBy('stSgn_assignment');
+        $attendancesMap = $user->attendances->keyBy('atd_lecture');
+
+        $allAssignments = collect();
+        $calendarItems = collect();
+        $coursesPayload = [];
+
+        foreach ($courses as $course) {
+            $courseForums = $course->forums->map(function ($forum) {
+                $pubs = $forum->publications->map(fn($p) => [
+                    'id'      => $p->pbl_ID,
+                    'title'   => $p->pbl_title,
+                    'content' => $p->pbl_content,
+                    'author'  => $p->user->name ?? 'User',
+                ])->values()->all();
+
+                return [
+                    'id'           => $forum->frm_ID,
+                    'title'        => $forum->frm_title,
+                    'desc'         => $forum->frm_desc,
+                    'publications' => $pubs,
+                ];
+            })->values()->all();
+
+            $modulesData = [];
+
+            foreach ($course->modules as $module) {
+                $modLectures = [];
+                $modAssignments = [];
+
+                foreach ($module->lectures as $lecture) {
+                    $lectureDate = $lecture->lct_date ? $lecture->lct_date->format('d.m.Y') : 'No date';
+                    $attRecord = $attendancesMap->get($lecture->lct_ID);
+
+                    $modLectures[] = [
+                        'id'          => $lecture->lct_ID,
+                        'title'       => $lecture->lct_title,
+                        'description' => $lecture->lct_description,
+                        'file_name'   => $lecture->lct_file_name,
+                        'file_url'    => $lecture->lct_file_path
+                            ? route('student.lectures.file', $lecture->lct_ID)
+                            : null,
+                        'date'        => $lectureDate,
+                        'attended'    => (bool) $attRecord,
+                        'entered_at'  => $attRecord ? \Carbon\Carbon::parse($attRecord->atd_enteredAt)->format('H:i') : null,
+                    ];
+
+                    if ($lecture->lct_date) {
+                        $calendarItems->push([
+                            'sort_date' => $lecture->lct_date->format('Y-m-d'),
+                            'date'      => $lectureDate,
+                            'text'      => "Lecture: {$lecture->lct_title} ({$module->mod_title} / {$course->crs_title})",
+                        ]);
+                    }
+                }
+
+                foreach ($module->assignments as $assignment) {
+                    $stAssignment = $studentAssignmentsMap->get($assignment->sgn_ID);
+                    $latestSubmission = $stAssignment?->submissions->sortByDesc('sbm_ID')->first();
+                    $deadlineFormatted = $assignment->sgn_deadline ? $assignment->sgn_deadline->format('d.m.Y') : 'No deadline';
+
+                    $assignmentData = [
+                        'id'                => $assignment->sgn_ID,
+                        'course_title'      => $course->crs_title,
+                        'module'            => $module->mod_title,
+                        'desc'              => $assignment->sgn_desc,
+                        'deadline'          => $deadlineFormatted,
+                        'max_score'         => $assignment->sgn_maxScore,
+                        'status'            => $latestSubmission ? 'submitted' : 'not_submitted',
+                        'submitted_content' => $latestSubmission?->sbm_content,
+                        'file_name'         => $latestSubmission?->sbm_file_name,
+                        'file_url'          => $latestSubmission?->sbm_file_path
+                            ? route('student.submissions.file', $latestSubmission->sbm_ID)
+
+                            : null,
+                        'score'             => $latestSubmission?->sbm_score,
+                        'feedback'          => $latestSubmission?->sbm_feedback,
+                    ];
+
+                    $modAssignments[] = $assignmentData;
+                    $allAssignments->push($assignmentData);
+
+                    if ($assignment->sgn_deadline) {
+                        $calendarItems->push([
+                            'sort_date' => $assignment->sgn_deadline->format('Y-m-d'),
+                            'date'      => $deadlineFormatted,
+                            'text'      => "Deadline: {$assignment->sgn_desc} ({$module->mod_title})",
+                        ]);
+                    }
+                }
+
+                $modulesData[] = [
+                    'id'          => $module->mod_ID,
+                    'title'       => $module->mod_title,
+                    'lectures'    => $modLectures,
+                    'assignments' => $modAssignments,
+                ];
+            }
+
+            $coursesPayload[$course->crs_ID] = [
+                'id'          => $course->crs_ID,
+                'title'       => $course->crs_title,
+                'description' => $course->crs_description,
+                'forums'      => $courseForums,
+                'modules'     => $modulesData,
+            ];
+        }
+
+        $calendarItems = $calendarItems->sortBy('sort_date')->values();
+
+        return view('student.dashboard', compact('user', 'courses', 'allAssignments', 'calendarItems', 'coursesPayload'));
+    }
+
+    public function submitAssignment(Request $request, int $assignmentId): RedirectResponse
+    {
+        $assignment = Assignment::findOrFail($assignmentId);
+
+        $data = $request->validate([
+            'sbm_content' => ['required_without:sbm_file', 'nullable', 'string', 'max:2000'],
+            'sbm_file'    => ['required_without:sbm_content', 'nullable', 'file', 'max:10240'],
+        ], [
+            'sbm_content.required_without' => 'Please enter a text answer or attach a file.',
+            'sbm_file.required_without'    => 'Please attach a file or enter a text answer.',
+        ]);
+
+        $filePath = null;
+        $fileName = null;
+
+        if ($request->hasFile('sbm_file')) {
+            $file = $request->file('sbm_file');
+            $filePath = $file->store('submissions');
+            $fileName = $file->getClientOriginalName();
+        }
+
+        $studentAssignment = Studentassignment::firstOrCreate([
+            'stSgn_student'    => Auth::id(),
+            'stSgn_assignment' => $assignment->sgn_ID,
+        ]);
+
+        Submission::create([
+            'sbm_content'           => $data['sbm_content'] ?? null,
+            'sbm_file_path'         => $filePath,
+            'sbm_file_name'         => $fileName,
+            'sbm_StudentAssignment' => $studentAssignment->stSgn_ID,
+            'sbm_score'             => null,
+            'sbm_feedback'          => null,
+            'sbm_date'              => now(),
+            'sbm_reviewedBy'        => null,
+        ]);
+
+        return back()->with('success', 'Assignment submitted successfully.');
+    }
+
+    public function downloadSubmissionFile(Request $request, int $submissionId): StreamedResponse
+    {
+        $submission = Submission::with('studentassignment')->findOrFail($submissionId);
+
+        if ($submission->studentassignment?->stSgn_student !== Auth::id()) {
+            abort(403, 'Access denied.');
+        }
+
+        if (!$submission->sbm_file_path || !Storage::disk('local')->exists($submission->sbm_file_path)) {
+            abort(404, 'File not found.');
+        }
+
+        if ($request->boolean('download')) {
+            return Storage::disk('local')->download($submission->sbm_file_path, $submission->sbm_file_name);
+        }
+
+        return Storage::disk('local')->response($submission->sbm_file_path, $submission->sbm_file_name);
+    }
+
+    public function downloadLectureFile(Request $request, int $lectureId): StreamedResponse
+    {
+        $lecture = Lecture::findOrFail($lectureId);
+
+        $isEnrolled = Auth::user()->courses()
+            ->whereHas('modules', fn($q) => $q->where('mod_ID', $lecture->lct_module))
+            ->exists();
+
+        if (!$isEnrolled) {
+            abort(403, 'Access denied.');
+        }
+
+        if (!$lecture->lct_file_path || !Storage::disk('local')->exists($lecture->lct_file_path)) {
+            abort(404, 'File not found.');
+        }
+
+        if ($request->boolean('download')) {
+            return Storage::disk('local')->download($lecture->lct_file_path, $lecture->lct_file_name);
+        }
+
+        return Storage::disk('local')->response($lecture->lct_file_path, $lecture->lct_file_name);
+    }
+    // Route to download lecture file ^
+
+    public function storePublication(Request $request, int $forumId): RedirectResponse
+    {
+        Forum::findOrFail($forumId);
+
+        $data = $request->validate([
+            'pbl_title'   => 'required|string|max:100',
+            'pbl_content' => 'required|string|max:200',
+        ]);
+
+        Publication::create([
+            'pbl_forum'     => $forumId,
+            'pbl_title'     => $data['pbl_title'],
+            'pbl_content'   => $data['pbl_content'],
+            'pbl_publisher' => Auth::id(),
+        ]);
+
+        return back()->with('success', 'Message posted to the course forum.');
+    }
+}
+
+===== app\Http\Controllers\StudentDashboardController.php =====
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+
+class StudentDashboardController extends Controller
+{
+    public function index() {
+        // Р’ Р±СѓРґСѓС‰РµРј Р·РґРµСЃСЊ Р±СѓРґРµС‚ Р»РѕРіРёРєР° Р·Р°РїСЂРѕСЃРѕРІ Рє Р‘Р” С‡РµСЂРµР· РјРѕРґРµР»Рё Eloquent
+        return view('student.dashboard');
+    }
+}
+
+===== app\Http\Controllers\TeacherController.php =====
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Assignment;
+use App\Models\Attendance;
+use App\Models\Course;
+use App\Models\Forum;
+use App\Models\Lecture;
+use App\Models\Publication;
+use App\Models\Submission;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class TeacherController extends Controller
+{
+    public function index(): View
+    {
+        $teacher = Auth::user()->load('role');
+
+        $relations = [
+            'users.role',
+            'forums.publications.user',
+            'modules.assignments.studentassignments.user',
+            'modules.assignments.studentassignments.submissions.user',
+            'modules.lectures.attendances.user',
+        ];
+
+        $assignedCourses = $teacher->courses()->with($relations)->get();
+        $courses = $assignedCourses->isNotEmpty() ? $assignedCourses : Course::with($relations)->get();
+
+        return view('teacher.dashboard', compact('teacher', 'courses'));
+    }
+
+    public function storeLecture(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'lct_module'      => ['required', 'exists:module,mod_ID'],
+            'lct_title'       => ['required', 'string', 'max:100'],
+            'lct_description' => ['required_without:lct_file', 'nullable', 'string', 'max:2000'],
+            'lct_file'        => ['required_without:lct_description', 'nullable', 'file', 'max:20480'],
+            'lct_date'        => ['required', 'date'],
+        ], [
+            'lct_description.required_without' => 'Please enter a lecture description or attach a file.',
+            'lct_file.required_without'        => 'Please attach a lecture file or enter a description.',
+        ]);
+
+        $filePath = null;
+        $fileName = null;
+
+        if ($request->hasFile('lct_file')) {
+            $file = $request->file('lct_file');
+            $filePath = $file->store('lectures');
+            $fileName = $file->getClientOriginalName();
+        }
+
+        Lecture::create([
+            'lct_module'      => $data['lct_module'],
+            'lct_title'       => $data['lct_title'],
+            'lct_description' => $data['lct_description'] ?? null,
+            'lct_file_path'   => $filePath,
+            'lct_file_name'   => $fileName,
+            'lct_date'        => $data['lct_date'],
+            'lct_lecturer'    => Auth::id(),
+        ]);
+
+        return back()->with('success', 'Lecture added to the subject.');
+    }
+    // Route to download lecture file ^
+
+    public function downloadLectureFile(Request $request, int $lectureId): StreamedResponse
+    {
+        $lecture = Lecture::findOrFail($lectureId);
+
+        if (!$lecture->lct_file_path || !Storage::disk('local')->exists($lecture->lct_file_path)) {
+            abort(404, 'File not found.');
+        }
+
+        if ($request->boolean('download')) {
+            return Storage::disk('local')->download($lecture->lct_file_path, $lecture->lct_file_name);
+        }
+
+        return Storage::disk('local')->response($lecture->lct_file_path, $lecture->lct_file_name);
+    }
+    // Route to download lecture file ^
+
+    public function storeAssignment(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'sgn_module'   => 'required|exists:module,mod_ID',
+            'sgn_desc'     => 'required|string|max:200',
+            'sgn_deadline' => 'required|date',
+            'sgn_maxScore' => 'required|integer|min:1|max:1000',
+        ]);
+
+        $data['sgn_publisher'] = Auth::id();
+        Assignment::create($data);
+
+        return back()->with('success', 'Assignment published in the subject.');
+    }
+
+    public function storeForum(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'frm_course' => 'required|exists:course,crs_ID',
+            'frm_title'  => 'required|string|max:100',
+            'frm_desc'   => 'required|string|max:200',
+        ]);
+
+        Forum::create($data);
+
+        return back()->with('success', 'Course forum created.');
+    }
+
+    public function storePublication(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'pbl_forum'   => 'required|exists:forum,frm_ID',
+            'pbl_title'   => 'required|string|max:100',
+            'pbl_content' => 'required|string|max:200',
+        ]);
+
+        $data['pbl_publisher'] = Auth::id();
+        Publication::create($data);
+
+        return back()->with('success', 'Publication posted to the course forum.');
+    }
+
+    public function gradeSubmission(Request $request, int $submissionId): RedirectResponse
+    {
+        $submission = Submission::with('studentassignment.assignment')->findOrFail($submissionId);
+        $maxScore = $submission->studentassignment->assignment->sgn_maxScore ?? 100;
+
+        $data = $request->validate([
+            'sbm_score'    => ['required', 'numeric', 'min:0', 'max:' . $maxScore],
+            'sbm_feedback' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        $submission->update([
+            'sbm_score'      => $data['sbm_score'],
+            'sbm_feedback'   => $data['sbm_feedback'] ?? '',
+            'sbm_reviewedBy' => Auth::id(),
+        ]);
+
+        return back()->with('success', 'Submission graded.');
+    }
+
+    public function storeAttendance(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'atd_lecture'   => 'required|exists:lecture,lct_ID',
+            'atd_student'   => 'required|exists:users,id',
+            'atd_enteredAt' => 'nullable|date_format:H:i',
+        ]);
+
+        Attendance::updateOrCreate(
+            [
+                'atd_lecture' => $data['atd_lecture'],
+                'atd_student' => $data['atd_student'],
+            ],
+            [
+                'atd_enteredAt' => !empty($data['atd_enteredAt']) ? $data['atd_enteredAt'] . ':00' : now()->format('H:i:s'),
+            ]
+        );
+
+        return back()->with('success', 'Attendance recorded.');
+    }
+
+    public function destroyAttendance(int $attendanceId): RedirectResponse
+    {
+        Attendance::findOrFail($attendanceId)->delete();
+
+        return back()->with('success', 'Attendance record removed.');
+    }
+
+
+    public function downloadSubmissionFile(Request $request, int $submissionId): StreamedResponse
+    {
+    $submission = Submission::findOrFail($submissionId);
+
+    if (!$submission->sbm_file_path || !Storage::disk('local')->exists($submission->sbm_file_path)) {
+        abort(404, 'File not found.');
+    }
+
+    if ($request->boolean('download')) {
+        return Storage::disk('local')->download($submission->sbm_file_path, $submission->sbm_file_name);
+    }
+
+    return Storage::disk('local')->response($submission->sbm_file_path, $submission->sbm_file_name);
+    }
+    // Route to download submission file ^
+}
+
+===== app\Http\Controllers\Admin\ClassController.php =====
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Course;
+use App\Models\Enrollment;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\View\View;
+
+class ClassController extends Controller
+{
+    public function index(): View
+    {
+        $courses = Course::with('users')->orderBy('crs_ID', 'desc')->get();
+        $users = User::with('role')->orderBy('id', 'desc')->get();
+        $roles = Role::all();
+
+        return view('admin.classes.index', compact('courses', 'users', 'roles'));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'crs_title'       => ['required', 'string', 'max:100'],
+            'crs_description' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        Course::create([
+            'crs_title'       => $validated['crs_title'],
+            'crs_description' => $validated['crs_description'] ?? '',
+        ]);
+
+        return redirect()
+            ->route('admin.classes.index')
+            ->with('success', 'Course created successfully.');
+    }
+
+    public function storeEnrollment(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'enr_user'   => ['required', 'exists:users,id'],
+            'enr_course' => ['required', 'exists:course,crs_ID'],
+        ]);
+
+        Enrollment::firstOrCreate(
+            [
+                'enr_user'   => $validated['enr_user'],
+                'enr_course' => $validated['enr_course'],
+            ],
+            [
+                'enr_date' => now(),
+            ]
+        );
+
+        return redirect()
+            ->route('admin.classes.index')
+            ->with('success', 'User enrolled in the course.');
+    }
+
+    public function storeUser(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name'     => ['required', 'string', 'max:255'],
+            'email'    => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:6'],
+            'rl_ID'    => ['required', 'exists:role,rl_ID'],
+        ]);
+
+        User::create([
+            'name'     => $validated['name'],
+            'email'    => $validated['email'],
+            'password' => Hash::make($validated['password']),
+            'rl_ID'    => $validated['rl_ID'],
+        ]);
+
+        return redirect()
+            ->route('admin.classes.index')
+            ->with('success', 'User created successfully.');
+    }
+}
+
+===== app\Http\Controllers\Admin\CourseUserController.php =====
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Course;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
+
+class CourseUserController extends Controller
+{
+    public function index(int $courseId): View
+    {
+        $course = Course::findOrFail($courseId);
+
+        $enrolledUsers = $course->users()
+            ->orderBy('name')
+            ->get();
+
+        $enrolledIds = $enrolledUsers->modelKeys();
+
+        $availableUsers = User::whereNotIn('id', $enrolledIds)
+            ->orderBy('name')
+            ->get();
+
+        return view('admin.users.index', compact(
+            'course',
+            'enrolledUsers',
+            'availableUsers'
+        ));
+    }
+
+    public function store(Request $request, int $courseId): RedirectResponse
+    {
+        $course = Course::findOrFail($courseId);
+
+        $validated = $request->validate([
+            'user_id' => ['required', 'exists:users,id'],
+        ]);
+
+        // Avoid duplicate enrollments.
+        if ($course->users()->where('users.id', $validated['user_id'])->exists()) {
+            return back()->with('error', 'This user is already enrolled.');
+        }
+
+        $course->users()->attach($validated['user_id'], [
+            'enr_date' => now(),
+        ]);
+
+        return back()->with('success', 'User added to the course successfully!');
+    }
+
+    public function destroy(int $courseId, int $userId): RedirectResponse
+    {
+        $course = Course::findOrFail($courseId);
+
+        $course->users()->detach($userId);
+
+        return back()->with('success', 'User removed from the course successfully!');
+    }
+}
+
+
+===== app\Http\Controllers\Admin\ModuleController.php =====
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Course;
+use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
+
+class ModuleController extends Controller
+{
+    public function index($courseId): View
+    {
+        $course = Course::with('modules')->findOrFail($courseId);
+
+        return view('admin.modules.index', compact('course'));
+    }
+
+    public function store(Request $request, $courseId): RedirectResponse
+    {
+        $course = Course::findOrFail($courseId);
+
+        $validated = $request->validate([
+            'mod_title' => ['required', 'string', 'max:30'],
+        ]);
+
+        $course->modules()->create([
+            'mod_title' => $validated['mod_title'],
+        ]);
+
+        return redirect()
+            ->route('admin.classes.modules.index', $course->crs_ID)
+            ->with('success', 'Module created successfully!');
+    }
+}
+
+===== app\Http\Controllers\Auth\AuthenticatedSessionController.php =====
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\LoginRequest;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
+
+class AuthenticatedSessionController extends Controller
+{
+    /**
+     * Display the login view.
+     */
+    public function create(): View
+    {
+        return view('auth.login');
+    }
+
+    /**
+     * Handle an incoming authentication request.
+     */
+    public function store(LoginRequest $request): RedirectResponse
+    {
+        $request->authenticate();
+
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('dashboard', absolute: false));
+    }
+
+    /**
+     * Destroy an authenticated session.
+     */
+    public function destroy(Request $request): RedirectResponse
+    {
+        Auth::guard('web')->logout();
+
+        $request->session()->invalidate();
+
+        $request->session()->regenerateToken();
+
+        return redirect('/');
+    }
+}
+
+
+===== app\Http\Controllers\Auth\ConfirmablePasswordController.php =====
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+class ConfirmablePasswordController extends Controller
+{
+    /**
+     * Show the confirm password view.
+     */
+    public function show(): View
+    {
+        return view('auth.confirm-password');
+    }
+
+    /**
+     * Confirm the user's password.
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        if (! Auth::guard('web')->validate([
+            'email' => $request->user()->email,
+            'password' => $request->password,
+        ])) {
+            throw ValidationException::withMessages([
+                'password' => __('auth.password'),
+            ]);
+        }
+
+        $request->session()->put('auth.password_confirmed_at', time());
+
+        return redirect()->intended(route('dashboard', absolute: false));
+    }
+}
+
+
+===== app\Http\Controllers\Auth\EmailVerificationNotificationController.php =====
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+class EmailVerificationNotificationController extends Controller
+{
+    /**
+     * Send a new email verification notification.
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        if ($request->user()->hasVerifiedEmail()) {
+            return redirect()->intended(route('dashboard', absolute: false));
+        }
+
+        $request->user()->sendEmailVerificationNotification();
+
+        return back()->with('status', 'verification-link-sent');
+    }
+}
+
+
+===== app\Http\Controllers\Auth\EmailVerificationPromptController.php =====
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class EmailVerificationPromptController extends Controller
+{
+    /**
+     * Display the email verification prompt.
+     */
+    public function __invoke(Request $request): RedirectResponse|View
+    {
+        return $request->user()->hasVerifiedEmail()
+                    ? redirect()->intended(route('dashboard', absolute: false))
+                    : view('auth.verify-email');
+    }
+}
+
+
+===== app\Http\Controllers\Auth\NewPasswordController.php =====
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+class NewPasswordController extends Controller
+{
+    /**
+     * Display the password reset view.
+     */
+    public function create(Request $request): View
+    {
+        return view('auth.reset-password', ['request' => $request]);
+    }
+
+    /**
+     * Handle an incoming new password request.
+     *
+     * @throws ValidationException
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'token' => ['required'],
+            'email' => ['required', 'email'],
+            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+        ]);
+
+        // Here we will attempt to reset the user's password. If it is successful we
+        // will update the password on an actual user model and persist it to the
+        // database. Otherwise we will parse the error and return the response.
+        $status = Password::reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function (User $user) use ($request) {
+                $user->forceFill([
+                    'password' => Hash::make($request->password),
+                    'remember_token' => Str::random(60),
+                ])->save();
+
+                event(new PasswordReset($user));
+            }
+        );
+
+        // If the password was successfully reset, we will redirect the user back to
+        // the application's home authenticated view. If there is an error we can
+        // redirect them back to where they came from with their error message.
+        return $status == Password::PASSWORD_RESET
+                    ? redirect()->route('login')->with('status', __($status))
+                    : back()->withInput($request->only('email'))
+                        ->withErrors(['email' => __($status)]);
+    }
+}
+
+
+===== app\Http\Controllers\Auth\PasswordController.php =====
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
+
+class PasswordController extends Controller
+{
+    /**
+     * Update the user's password.
+     */
+    public function update(Request $request): RedirectResponse
+    {
+        $validated = $request->validateWithBag('updatePassword', [
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', Password::defaults(), 'confirmed'],
+        ]);
+
+        $request->user()->update([
+            'password' => Hash::make($validated['password']),
+        ]);
+
+        return back()->with('status', 'password-updated');
+    }
+}
+
+
+===== app\Http\Controllers\Auth\PasswordResetLinkController.php =====
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+class PasswordResetLinkController extends Controller
+{
+    /**
+     * Display the password reset link request view.
+     */
+    public function create(): View
+    {
+        return view('auth.forgot-password');
+    }
+
+    /**
+     * Handle an incoming password reset link request.
+     *
+     * @throws ValidationException
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'email' => ['required', 'email'],
+        ]);
+
+        // We will send the password reset link to this user. Once we have attempted
+        // to send the link, we will examine the response then see the message we
+        // need to show to the user. Finally, we'll send out a proper response.
+        $status = Password::sendResetLink(
+            $request->only('email')
+        );
+
+        return $status == Password::RESET_LINK_SENT
+                    ? back()->with('status', __($status))
+                    : back()->withInput($request->only('email'))
+                        ->withErrors(['email' => __($status)]);
+    }
+}
+
+
+===== app\Http\Controllers\Auth\RegisteredUserController.php =====
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+use App\Models\Role;
+use Illuminate\Validation\Rule;
+
+class RegisteredUserController extends Controller
+{
+    /**
+     * Display the registration view.
+     */
+    public function create(): View
+    {
+        $roles = Role::whereIn('rl_name', ['Student', 'Teacher', 'Admin'])->get();
+
+        return view('auth.register', compact('roles'));
+    }
+
+    /**
+     * Handle an incoming registration request.
+     *
+     * @throws ValidationException
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        //dd($request->all());
+        $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'rl_ID' => ['required', Rule::exists('role', 'rl_ID')->whereIn('rl_name', ['Student', 'Teacher', 'Admin'])],
+        ]);
+
+        $user = User::create([
+            'name' => $request->name,
+            'email' => $request->email,
+            'password' => Hash::make($request->password),
+            'rl_ID' => $request->rl_ID,
+        ]);
+
+        event(new Registered($user));
+
+        Auth::login($user);
+
+        return redirect(route('dashboard', absolute: false));
+    }
+}
+
+
+===== app\Http\Controllers\Auth\VerifyEmailController.php =====
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Auth\Events\Verified;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use Illuminate\Http\RedirectResponse;
+
+class VerifyEmailController extends Controller
+{
+    /**
+     * Mark the authenticated user's email address as verified.
+     */
+    public function __invoke(EmailVerificationRequest $request): RedirectResponse
+    {
+        if ($request->user()->hasVerifiedEmail()) {
+            return redirect()->intended(route('dashboard', absolute: false).'?verified=1');
+        }
+
+        if ($request->user()->markEmailAsVerified()) {
+            event(new Verified($request->user()));
+        }
+
+        return redirect()->intended(route('dashboard', absolute: false).'?verified=1');
+    }
+}
+
+
+===== app\Http\Controllers\Student\CalendarController.php =====
+<?php
+
+namespace App\Http\Controllers\Student;
+
+use App\Http\Controllers\Controller;
+use App\Models\Lecture;
+use App\Models\Assignment;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+use Illuminate\Support\Facades\Auth;
+
+class CalendarController extends Controller
+{
+    public function index(Request $request): View
+    {
+        // Get the requested month, or use the current month.
+        $month = $request->query('month', now()->format('Y-m'));
+
+        try {
+            $monthDate = Carbon::createFromFormat('!Y-m', $month);
+        } catch (\Throwable $e) {
+            $monthDate = now()->startOfMonth();
+        }
+
+        if (!$monthDate || $monthDate->format('Y-m') !== $month) {
+            $monthDate = now()->startOfMonth();
+        }
+
+        $monthStart = $monthDate->copy()->startOfMonth();
+        $monthEnd = $monthDate->copy()->endOfMonth();
+
+        // Include the days from the previous/next month
+        // needed to complete the calendar grid.
+        $calendarStart = $monthStart->copy()->startOfWeek(Carbon::MONDAY);
+        $calendarEnd = $monthEnd->copy()->endOfWeek(Carbon::SUNDAY);
+
+        $studentId = Auth::id();
+
+        // Get lectures from the student's enrolled courses.
+        $lectures = Lecture::whereBetween('lct_date', [
+                $calendarStart,
+                $calendarEnd
+            ])
+            ->whereHas('module.course.users', function ($query) use ($studentId) {
+                $query->where('users.id', $studentId);
+            })
+            ->with('module.course')
+            ->get();
+
+        // Get assignments from the student's enrolled courses.
+        $assignments = Assignment::whereBetween('sgn_deadline', [
+                $calendarStart,
+                $calendarEnd
+            ])
+            ->whereHas('module.course.users', function ($query) use ($studentId) {
+                $query->where('users.id', $studentId);
+            })
+            ->with('module.course')
+            ->get();
+            
+
+        // Group lectures and assignments by calendar date.
+        $eventsByDate = collect();
+
+        foreach ($lectures as $lecture) {
+            $date = Carbon::parse($lecture->lct_date)->toDateString();
+
+            $eventsByDate->put(
+                $date,
+                $eventsByDate->get($date, collect())->push([
+                    'type' => 'lecture',
+                    'title' => $lecture->lct_title,
+                    'course' => $lecture->module->course->crs_title,
+                ])
+            );
+        }
+
+        foreach ($assignments as $assignment) {
+            $date = Carbon::parse($assignment->sgn_deadline)->toDateString();
+
+            $eventsByDate->put(
+                $date,
+                $eventsByDate->get($date, collect())->push([
+                    'type' => 'assignment',
+                    'title' => $assignment->sgn_desc,
+                    'course' => $assignment->module->course->crs_title,
+                ])
+            );
+        }
+
+        return view('student.calendar.index', compact(
+            'monthDate',
+            'calendarStart',
+            'calendarEnd',
+            'eventsByDate'
+        ));
+    }
+}
+
+
+===== app\Http\Middleware\AdminMiddleware.php =====
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Illuminate\Support\Facades\Auth;
+
+class AdminMiddleware
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = Auth::user();
+
+        if (!$user || $user->role?->rl_name !== 'Admin') {
+            abort(403);
+        }
+
+       return $next($request);
+    }
+}
+
+
+===== app\Http\Middleware\StudentMiddleware.php =====
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
+
+class StudentMiddleware
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = Auth::user();
+
+        if (!$user || $user->role?->rl_name !== 'Student') {
+            abort(403, 'Access denied. Students only.');
+        }
+
+        return $next($request);
+    }
+}
+
+===== app\Http\Middleware\TeacherMiddleware.php =====
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
+
+class TeacherMiddleware
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = Auth::user();
+
+        if (!$user || $user->role?->rl_name !== 'Teacher') {
+            abort(403, 'Access denied. Teachers only.');
+        }
+
+        return $next($request);
+    }
+}
+
+===== app\Http\Requests\ProfileUpdateRequest.php =====
+<?php
+
+namespace App\Http\Requests;
+
+use App\Models\User;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class ProfileUpdateRequest extends FormRequest
+{
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'required',
+                'string',
+                'lowercase',
+                'email',
+                'max:255',
+                Rule::unique(User::class)->ignore($this->user()->id),
+            ],
+        ];
+    }
+}
+
+
+===== app\Http\Requests\Auth\LoginRequest.php =====
+<?php
+
+namespace App\Http\Requests\Auth;
+
+use Illuminate\Auth\Events\Lockout;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class LoginRequest extends FormRequest
+{
+    /**
+     * Determine if the user is authorized to make this request.
+     */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'email' => ['required', 'string', 'email'],
+            'password' => ['required', 'string'],
+        ];
+    }
+
+    /**
+     * Attempt to authenticate the request's credentials.
+     *
+     * @throws ValidationException
+     */
+    public function authenticate(): void
+    {
+        $this->ensureIsNotRateLimited();
+
+        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => trans('auth.failed'),
+            ]);
+        }
+
+        RateLimiter::clear($this->throttleKey());
+    }
+
+    /**
+     * Ensure the login request is not rate limited.
+     *
+     * @throws ValidationException
+     */
+    public function ensureIsNotRateLimited(): void
+    {
+        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+            return;
+        }
+
+        event(new Lockout($this));
+
+        $seconds = RateLimiter::availableIn($this->throttleKey());
+
+        throw ValidationException::withMessages([
+            'email' => trans('auth.throttle', [
+                'seconds' => $seconds,
+                'minutes' => ceil($seconds / 60),
+            ]),
+        ]);
+    }
+
+    /**
+     * Get the rate limiting throttle key for the request.
+     */
+    public function throttleKey(): string
+    {
+        return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+    }
+}
+
+
+===== app\Models\Assignment.php =====
+<?php
+
+/**
+ * Created by Reliese Model.
+ */
+
+namespace App\Models;
+
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Class Assignment
+ * 
+ * @property int $sgn_ID
+ * @property string $sgn_desc
+ * @property Carbon $sgn_deadline
+ * @property int $sgn_maxScore
+ * @property int $sgn_module
+ * @property int $sgn_publisher
+ * 
+ * @property Module $module
+ * @property User $user
+ * @property Collection|Studentassignment[] $studentassignments
+ *
+ * @package App\Models
+ */
+class Assignment extends Model
+{
+	protected $table = 'assignment';
+	protected $primaryKey = 'sgn_ID';
+	public $timestamps = false;
+
+	protected $casts = [
+		'sgn_deadline' => 'datetime',
+		'sgn_maxScore' => 'int',
+		'sgn_module' => 'int',
+		'sgn_publisher' => 'int'
+	];
+
+	protected $fillable = [
+		'sgn_desc',
+		'sgn_deadline',
+		'sgn_maxScore',
+		'sgn_module',
+		'sgn_publisher'
+	];
+
+	public function module()
+	{
+		return $this->belongsTo(Module::class, 'sgn_module');
+	}
+
+	public function user()
+	{
+		return $this->belongsTo(User::class, 'sgn_publisher');
+	}
+
+	public function studentassignments()
+	{
+		return $this->hasMany(Studentassignment::class, 'stSgn_assignment');
+	}
+}
+
+
+===== app\Models\Attendance.php =====
+<?php
+
+/**
+ * Created by Reliese Model.
+ */
+
+namespace App\Models;
+
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Class Attendance
+ * 
+ * @property int $atd_ID
+ * @property int $atd_student
+ * @property Carbon $atd_enteredAt
+ * @property int $atd_lecture
+ * 
+ * @property Lecture $lecture
+ * @property User $user
+ *
+ * @package App\Models
+ */
+class Attendance extends Model
+{
+	protected $table = 'attendance';
+	protected $primaryKey = 'atd_ID';
+	public $timestamps = false;
+
+	protected $casts = [
+		'atd_student' => 'int',
+		'atd_enteredAt' => 'datetime',
+		'atd_lecture' => 'int'
+	];
+
+	protected $fillable = [
+		'atd_student',
+		'atd_enteredAt',
+		'atd_lecture'
+	];
+
+	public function lecture()
+	{
+		return $this->belongsTo(Lecture::class, 'atd_lecture');
+	}
+
+	public function user()
+	{
+		return $this->belongsTo(User::class, 'atd_student');
+	}
+}
+
+
+===== app\Models\Cache.php =====
+<?php
+
+/**
+ * Created by Reliese Model.
+ */
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Class Cache
+ * 
+ * @property string $key
+ * @property string $value
+ * @property int $expiration
+ *
+ * @package App\Models
+ */
+class Cache extends Model
+{
+	protected $table = 'cache';
+	protected $primaryKey = 'key';
+	public $incrementing = false;
+	public $timestamps = false;
+
+	protected $casts = [
+		'expiration' => 'int'
+	];
+
+	protected $fillable = [
+		'value',
+		'expiration'
+	];
+}
+
+
+===== app\Models\CacheLock.php =====
+<?php
+
+/**
+ * Created by Reliese Model.
+ */
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Class CacheLock
+ * 
+ * @property string $key
+ * @property string $owner
+ * @property int $expiration
+ *
+ * @package App\Models
+ */
+class CacheLock extends Model
+{
+	protected $table = 'cache_locks';
+	protected $primaryKey = 'key';
+	public $incrementing = false;
+	public $timestamps = false;
+
+	protected $casts = [
+		'expiration' => 'int'
+	];
+
+	protected $fillable = [
+		'owner',
+		'expiration'
+	];
+}
+
+
+===== app\Models\Course.php =====
+<?php
+
+/**
+ * Created by Reliese Model.
+ */
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Class Course
+ * 
+ * @property int $crs_ID
+ * @property string $crs_title
+ * @property string $crs_description
+ * 
+ * @property Enrollment|null $enrollment
+ * @property Forum|null $forum
+ * @property Collection|Module[] $modules
+ *
+ * @package App\Models
+ */
+class Course extends Model
+{
+protected $table = 'course';
+    protected $primaryKey = 'crs_ID';
+    public $timestamps = false;
+
+    protected $fillable = [
+        'crs_title',
+        'crs_description',
+    ];
+
+	public function enrollment()
+	{
+		return $this->hasOne(Enrollment::class, 'enr_ID');
+	}
+
+	public function modules()
+    {
+        return $this->hasMany(Module::class, 'mod_course', 'crs_ID');
+    }
+
+    public function forums()
+    {
+        return $this->hasMany(Forum::class, 'frm_course', 'crs_ID');
+    }
+
+	public function users()
+	{
+    return $this->belongsToMany(
+        User::class,
+        'enrollment',
+        'enr_course',
+        'enr_user',
+        'crs_ID',
+        'id'
+    )->withPivot('enr_ID', 'enr_date');
+	}
+}
+
+
+===== app\Models\Enrollment.php =====
+<?php
+
+/**
+ * Created by Reliese Model.
+ */
+
+namespace App\Models;
+
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Class Enrollment
+ * 
+ * @property int $enr_ID
+ * @property int $enr_user
+ * @property int $enr_course
+ * @property Carbon $enr_date
+ * 
+ * @property User $user
+ * @property Course $course
+ *
+ * @package App\Models
+ */
+class Enrollment extends Model
+{
+	protected $table = 'enrollment';
+	protected $primaryKey = 'enr_ID';
+	public $timestamps = false;
+
+	protected $casts = [
+		'enr_user' => 'int',
+		'enr_course' => 'int',
+		'enr_date' => 'datetime'
+	];
+
+	protected $fillable = [
+		'enr_user',
+		'enr_course',
+		'enr_date'
+	];
+
+	public function user()
+	{
+		return $this->belongsTo(User::class, 'enr_user');
+	}
+
+	public function course()
+	{
+		return $this->belongsTo(Course::class, 'enr_ID');
+	}
+}
+
+
+===== app\Models\Forum.php =====
+<?php
+
+/**
+ * Created by Reliese Model.
+ */
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Class Forum
+ * 
+ * @property int $frm_ID
+ * @property string $frm_title
+ * @property string $frm_desc
+ * @property int $frm_course
+ * 
+ * @property Course $course
+ * @property Collection|Publication[] $publications
+ *
+ * @package App\Models
+ */
+class Forum extends Model
+{
+    protected $table = 'forum';
+    protected $primaryKey = 'frm_ID';
+    public $timestamps = false;
+
+    protected $casts = [
+        'frm_course' => 'int',
+    ];
+
+    protected $fillable = [
+        'frm_title',
+        'frm_desc',
+        'frm_course',
+    ];
+
+    public function course()
+    {
+        return $this->belongsTo(Course::class, 'frm_course', 'crs_ID');
+    }
+
+    public function publications()
+    {
+        return $this->hasMany(Publication::class, 'pbl_forum', 'frm_ID');
+    }
+}
+
+===== app\Models\Job.php =====
+<?php
+
+/**
+ * Created by Reliese Model.
+ */
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Class Job
+ * 
+ * @property int $id
+ * @property string $queue
+ * @property string $payload
+ * @property int $attempts
+ * @property int|null $reserved_at
+ * @property int $available_at
+ * @property int $created_at
+ *
+ * @package App\Models
+ */
+class Job extends Model
+{
+	protected $table = 'jobs';
+	public $timestamps = false;
+
+	protected $casts = [
+		'attempts' => 'int',
+		'reserved_at' => 'int',
+		'available_at' => 'int'
+	];
+
+	protected $fillable = [
+		'queue',
+		'payload',
+		'attempts',
+		'reserved_at',
+		'available_at'
+	];
+}
+
+
+===== app\Models\JobBatch.php =====
+<?php
+
+/**
+ * Created by Reliese Model.
+ */
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Class JobBatch
+ * 
+ * @property string $id
+ * @property string $name
+ * @property int $total_jobs
+ * @property int $pending_jobs
+ * @property int $failed_jobs
+ * @property string $failed_job_ids
+ * @property string|null $options
+ * @property int|null $cancelled_at
+ * @property int $created_at
+ * @property int|null $finished_at
+ *
+ * @package App\Models
+ */
+class JobBatch extends Model
+{
+	protected $table = 'job_batches';
+	public $incrementing = false;
+	public $timestamps = false;
+
+	protected $casts = [
+		'total_jobs' => 'int',
+		'pending_jobs' => 'int',
+		'failed_jobs' => 'int',
+		'cancelled_at' => 'int',
+		'finished_at' => 'int'
+	];
+
+	protected $fillable = [
+		'name',
+		'total_jobs',
+		'pending_jobs',
+		'failed_jobs',
+		'failed_job_ids',
+		'options',
+		'cancelled_at',
+		'finished_at'
+	];
+}
+
+
+===== app\Models\Lecture.php =====
+<?php
+
+/**
+ * Created by Reliese Model.
+ */
+
+namespace App\Models;
+
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Class Lecture
+ * 
+ * @property int $lct_ID
+ * @property string $lct_title
+ * @property string $lct_description
+ * @property Carbon $lct_date
+ * @property int $lct_lecturer
+ * @property int $lct_module
+ * 
+ * @property Module $module
+ * @property User $user
+ * @property Collection|Attendance[] $attendances
+ *
+ * @package App\Models
+ */
+class Lecture extends Model
+{
+    protected $table = 'lecture';
+    protected $primaryKey = 'lct_ID';
+    public $timestamps = false;
+
+    protected $casts = [
+        'lct_date'     => 'datetime',
+        'lct_lecturer' => 'int',
+        'lct_module'   => 'int',
+    ];
+
+    protected $fillable = [
+        'lct_title',
+        'lct_description',
+        'lct_file_path',
+        'lct_file_name',
+        'lct_date',
+        'lct_lecturer',
+        'lct_module',
+    ];
+
+    public function module()
+    {
+        return $this->belongsTo(Module::class, 'lct_module', 'mod_ID');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'lct_lecturer', 'id');
+    }
+
+    public function attendances()
+    {
+        return $this->hasMany(Attendance::class, 'atd_lecture', 'lct_ID');
+    }
+}
+
+===== app\Models\Module.php =====
+<?php
+
+/**
+ * Created by Reliese Model.
+ */
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Class Module
+ * 
+ * @property int $mod_ID
+ * @property string $mod_title
+ * @property int $mod_course
+ * 
+ * @property Course $course
+ * @property Collection|Assignment[] $assignments
+ * @property Collection|Lecture[] $lectures
+ *
+ * @package App\Models
+ */
+class Module extends Model
+{
+    protected $table = 'module';
+    protected $primaryKey = 'mod_ID';
+    public $timestamps = false;
+
+    protected $casts = [
+        'mod_course' => 'int',
+    ];
+
+    protected $fillable = [
+        'mod_title',
+        'mod_course',
+    ];
+
+    public function course()
+    {
+        return $this->belongsTo(Course::class, 'mod_course', 'crs_ID');
+    }
+
+    public function assignments()
+    {
+        return $this->hasMany(Assignment::class, 'sgn_module', 'mod_ID');
+    }
+
+    public function lectures()
+    {
+        return $this->hasMany(Lecture::class, 'lct_module', 'mod_ID');
+    }
+}
+
+
+===== app\Models\Publication.php =====
+<?php
+
+/**
+ * Created by Reliese Model.
+ */
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Class Publication
+ * 
+ * @property int $pbl_ID
+ * @property string $pbl_title
+ * @property string $pbl_content
+ * @property int $pbl_forum
+ * @property int $pbl_publisher
+ * 
+ * @property Forum $forum
+ * @property User $user
+ *
+ * @package App\Models
+ */
+class Publication extends Model
+{
+	protected $table = 'publication';
+	protected $primaryKey = 'pbl_ID';
+	public $timestamps = false;
+
+	protected $casts = [
+		'pbl_forum' => 'int',
+		'pbl_publisher' => 'int'
+	];
+
+	protected $fillable = [
+		'pbl_title',
+		'pbl_content',
+		'pbl_forum',
+		'pbl_publisher'
+	];
+
+	public function forum()
+	{
+		return $this->belongsTo(Forum::class, 'pbl_forum');
+	}
+
+	public function user()
+	{
+		return $this->belongsTo(User::class, 'pbl_publisher');
+	}
+}
+
+
+===== app\Models\Role.php =====
+<?php
+
+/**
+ * Created by Reliese Model.
+ */
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Class Role
+ * 
+ * @property int $rl_ID
+ * @property string $rl_name
+ * 
+ * @property Collection|User[] $users
+ *
+ * @package App\Models
+ */
+class Role extends Model
+{
+	protected $table = 'role';
+	protected $primaryKey = 'rl_ID';
+	public $timestamps = false;
+
+	protected $fillable = [
+		'rl_name'
+	];
+
+	public function users()
+	{
+		return $this->hasMany(User::class, 'rl_ID');
+	}
+}
+
+
+===== app\Models\Session.php =====
+<?php
+
+/**
+ * Created by Reliese Model.
+ */
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Class Session
+ * 
+ * @property string $id
+ * @property int|null $user_id
+ * @property string|null $ip_address
+ * @property string|null $user_agent
+ * @property string $payload
+ * @property int $last_activity
+ *
+ * @package App\Models
+ */
+class Session extends Model
+{
+	protected $table = 'sessions';
+	public $incrementing = false;
+	public $timestamps = false;
+
+	protected $casts = [
+		'user_id' => 'int',
+		'last_activity' => 'int'
+	];
+
+	protected $fillable = [
+		'user_id',
+		'ip_address',
+		'user_agent',
+		'payload',
+		'last_activity'
+	];
+}
+
+
+===== app\Models\Studentassignment.php =====
+<?php
+
+/**
+ * Created by Reliese Model.
+ */
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Class Studentassignment
+ * 
+ * @property int $stSgn_ID
+ * @property int $stSgn_student
+ * @property int $stSgn_assignment
+ * 
+ * @property User $user
+ * @property Assignment $assignment
+ * @property Collection|Submission[] $submissions
+ *
+ * @package App\Models
+ */
+class Studentassignment extends Model
+{
+	protected $table = 'studentassignment';
+	protected $primaryKey = 'stSgn_ID';
+	public $timestamps = false;
+
+	protected $casts = [
+		'stSgn_student' => 'int',
+		'stSgn_assignment' => 'int'
+	];
+
+	protected $fillable = [
+		'stSgn_student',
+		'stSgn_assignment'
+	];
+
+	public function user()
+	{
+		return $this->belongsTo(User::class, 'stSgn_student');
+	}
+
+	public function assignment()
+	{
+		return $this->belongsTo(Assignment::class, 'stSgn_assignment');
+	}
+
+	public function submissions()
+	{
+		return $this->hasMany(Submission::class, 'sbm_StudentAssignment');
+	}
+}
+
+
+===== app\Models\Submission.php =====
+<?php
+
+/**
+ * Created by Reliese Model.
+ */
+
+namespace App\Models;
+
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Class Submission
+ * 
+ * @property int $sbm_ID
+ * @property string $sbm_content
+ * @property int $sbm_StudentAssignment
+ * @property float $sbm_score
+ * @property string $sbm_feedback
+ * @property Carbon $sbm_date
+ * @property int $sbm_reviewedBy
+ * 
+ * @property Studentassignment $studentassignment
+ * @property User $user
+ *
+ * @package App\Models
+ */
+class Submission extends Model
+{
+	protected $table = 'submission';
+	protected $primaryKey = 'sbm_ID';
+	public $timestamps = false;
+
+	protected $casts = [
+		'sbm_StudentAssignment' => 'int',
+		'sbm_score' 			=> 'float',
+		'sbm_date'				=> 'datetime',
+		'sbm_reviewedBy' 		=> 'int'
+	];
+
+	protected $fillable = [
+'sbm_content',
+        'sbm_file_path',
+        'sbm_file_name',
+        'sbm_StudentAssignment',
+        'sbm_score',
+        'sbm_feedback',
+        'sbm_date',
+        'sbm_reviewedBy',
+	];
+
+	public function studentassignment()
+    {
+        return $this->belongsTo(Studentassignment::class, 'sbm_StudentAssignment', 'stSgn_ID');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'sbm_reviewedBy', 'id');
+    }
+}
+
+
+===== app\Models\User.php =====
+<?php
+
+/**
+ * Created by Reliese Model.
+ */
+
+namespace App\Models;
+
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+
+/**
+ * Class User
+ * 
+ * @property int $id
+ * @property string $name
+ * @property string $email
+ * @property Carbon|null $email_verified_at
+ * @property string $password
+ * @property string|null $remember_token
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property int $rl_ID
+ * 
+ * @property Role $role
+ * @property Assignment|null $assignment
+ * @property Collection|Attendance[] $attendances
+ * @property Enrollment|null $enrollment
+ * @property Collection|Lecture[] $lectures
+ * @property Collection|Publication[] $publications
+ * @property Collection|Studentassignment[] $studentassignments
+ * @property Collection|Submission[] $submissions
+ *
+ * @package App\Models
+ */
+
+
+class User extends Authenticatable
+{
+	protected $table = 'users';
+
+	protected $casts = [
+		'email_verified_at' => 'datetime',
+		'rl_ID' => 'int'
+	];
+
+	protected $hidden = [
+		'password',
+		'remember_token'
+	];
+
+	protected $fillable = [
+		'name',
+		'email',
+		'email_verified_at',
+		'password',
+		'remember_token',
+		'rl_ID'
+	];
+
+	public function role()
+	{
+		return $this->belongsTo(Role::class, 'rl_ID');
+	}
+
+	public function assignment()
+	{
+		return $this->hasOne(Assignment::class, 'sgn_publisher');
+	}
+
+	public function attendances()
+	{
+		return $this->hasMany(Attendance::class, 'atd_student');
+	}
+
+	public function enrollment()
+	{
+		return $this->hasOne(Enrollment::class, 'enr_user');
+	}
+
+	public function lectures()
+	{
+		return $this->hasMany(Lecture::class, 'lct_lecturer');
+	}
+
+	public function publications()
+	{
+		return $this->hasMany(Publication::class, 'pbl_publisher');
+	}
+
+	public function studentassignments()
+	{
+		return $this->hasMany(Studentassignment::class, 'stSgn_student');
+	}
+
+	public function submissions()
+	{
+		return $this->hasMany(Submission::class, 'sbm_reviewedBy');
+	}
+
+		
+	public function courses()
+	{
+ 	return $this->belongsToMany(
+        	Course::class,
+        	'enrollment',
+        	'enr_user',
+        	'enr_course', 
+        	'id',         
+        	'crs_ID'      
+    	)->withPivot('enr_ID', 'enr_date');
+	}
+}
+
+

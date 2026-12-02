@@ -119,6 +119,9 @@ Route::middleware(['auth', 'student'])
         Route::get('/dashboard', [StudentController::class, 'index'])
             ->name('dashboard');
 
+        Route::get('/calendar', [CalendarController::class, 'index'])
+            ->name('calendar');
+
         Route::post('/assignments/{assignment}/submit', [StudentController::class, 'submitAssignment'])
             ->name('assignments.submit');
 
@@ -127,7 +130,6 @@ Route::middleware(['auth', 'student'])
 
         Route::get('/submissions/{submission}/file', [StudentController::class, 'downloadSubmissionFile'])
             ->name('submissions.file');
-        // Route to download submission file
 
         Route::get('/lectures/{lecture}/file', [StudentController::class, 'downloadLectureFile'])
             ->name('lectures.file');

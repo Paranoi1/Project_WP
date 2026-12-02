@@ -91,7 +91,7 @@
         </section>
     </main>
 
-    <<dialog id="assignment-modal">
+    <dialog id="assignment-modal">
         <h2 id="modal-title">Assignment</h2>
         <p><strong>Course / Subject:</strong> <span id="modal-course"></span></p>
         <p><strong>Deadline:</strong> <span id="modal-deadline"></span></p>

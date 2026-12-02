@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Assignment;
 use App\Models\Forum;
+use App\Models\Lecture;
 use App\Models\Publication;
 use App\Models\Studentassignment;
 use App\Models\Submission;
