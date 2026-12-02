@@ -1,0 +1,89 @@
+
+/* Main calendar page */
+.calendar-page {
+    background: #f3f6fb;
+    min-height: 85vh;
+    font-family: Arial, sans-serif;
+}
+
+/* Dark calendar header */
+.calendar-header {
+    background: #343434;
+    color: white;
+    padding: 30px;
+    border-radius: 5px;
+}
+
+/* Navigation buttons */
+.calendar-nav {
+    display: inline-block;
+    text-decoration: none;
+    background: #212121;
+    color: white;
+    padding: 10px 15px;
+    border-radius: 8px;
+    font-size: 15px;
+    transition: background-color 0.3s ease;
+}
+
+.calendar-nav:hover {
+    background: rgb(222, 29, 29);
+    color: #250707;
+}
+
+/* Calendar container */
+.calendar-container {
+    background: white;
+    border-radius: 8px;
+    padding-top: 20px;
+}
+
+.calendar-table {
+    width: 100%;
+}
+
+.calendar-table th {
+    background: #eaf0f9;
+    color: #334155;
+    font-size: 15px;
+    border: 2px solid #0d0d0d;
+}
+
+.calendar-table td {
+    padding: 10px;
+    border: 2px solid #e5eaf2;
+}
+
+.calendar-table td.other-month {
+    background: #d2d2d2;
+    color: #9b9b9b;
+}
+
+.calendar-table td.today {
+    background: #98c3fa;
+    border-color:#789cff
+}
+
+.calendar-event {
+    padding: 7px;
+    border-radius: 3px;
+    color: white;
+    font-size: 11px;
+}
+
+.lecture-event {
+    background: #3b82f6;
+}
+
+.assignment-event {
+    background: #ef4444;
+}
+
+
+/* Back link */
+.back-link {
+    color: #000000;
+    font-weight: 600;
+    font-size: 14px;
+    text-decoration: underline;
+}

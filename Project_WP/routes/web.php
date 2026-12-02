@@ -7,12 +7,8 @@ use App\Http\Controllers\StudentController;
 use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\Admin\ClassController;
 use App\Http\Controllers\Admin\ModuleController;
-<<<<<<< HEAD
-=======
 use App\Http\Controllers\Admin\CourseUserController;
-use App\Http\Controllers\TeacherController;
-use App\Http\Controllers\StudentController;
->>>>>>> upstream/main
+use App\Http\Controllers\Student\CalendarController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -105,7 +101,6 @@ Route::middleware(['auth', 'teacher'])
             ->name('attendances.destroy');
     });
 
-<<<<<<< HEAD
 // Teacher routes
 Route::middleware(['auth', 'teacher'])
     ->prefix('teacher')
@@ -136,8 +131,6 @@ Route::middleware(['auth', 'teacher'])
             ->name('attendances.destroy');
     });
 
-=======
->>>>>>> upstream/main
 // Student routes
 Route::middleware(['auth', 'student'])
     ->prefix('student')
@@ -151,10 +144,10 @@ Route::middleware(['auth', 'student'])
 
         Route::post('/forums/{forum}/publications', [StudentController::class, 'storePublication'])
             ->name('publications.store');
+
+        Route::get('/calendar', [CalendarController::class, 'index'])
+            ->name('calendar');
     });
-<<<<<<< HEAD
-=======
     
->>>>>>> upstream/main
 
 require __DIR__.'/auth.php';

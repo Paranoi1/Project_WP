@@ -41,6 +41,7 @@
         <a href="{{ route('student.dashboard') }}?tab=calendar">
             <button>Schedule &amp; Calendar</button>
         </a>
+        <a href="{{ route('student.calendar') }}"> My Calendar </a>
     @else
         <p>No actions are available for your current role.</p>
     @endif
