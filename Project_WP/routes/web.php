@@ -8,9 +8,7 @@ use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\Admin\ClassController;
 use App\Http\Controllers\Admin\ModuleController;
 use App\Http\Controllers\Admin\CourseUserController;
-use App\Http\Controllers\TeacherController;
-use App\Http\Controllers\StudentController;
->>>>>>> upstream/main
+use App\Http\Controllers\Student\CalendarController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -130,9 +128,6 @@ Route::middleware(['auth', 'student'])
         Route::get('/calendar', [CalendarController::class, 'index'])
             ->name('calendar');
     });
-<<<<<<< HEAD
-=======
     
->>>>>>> upstream/main
 
 require __DIR__.'/auth.php';
