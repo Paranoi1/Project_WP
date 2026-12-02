@@ -8,7 +8,7 @@ use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\Admin\ClassController;
 use App\Http\Controllers\Admin\ModuleController;
 use App\Http\Controllers\Admin\CourseUserController;
-
+use App\Http\Controllers\Student\CalendarController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -133,5 +133,6 @@ Route::middleware(['auth', 'student'])
             ->name('lectures.file');
         // Route to download lecture file
     });
+    
 
 require __DIR__.'/auth.php';
