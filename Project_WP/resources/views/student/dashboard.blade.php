@@ -108,10 +108,10 @@
             <p><strong>Max Score:</strong> <span id="modal-max-score"></span></p>
             <p><strong>Status:</strong> <span id="modal-status"></span></p>
             <p id="modal-submitted-row" style="display: none;"><strong>Your Answer:</strong> <span id="modal-submitted-content"></span></p>
-            <p id="modal-file-row" style="display: none;">
-                <strong>Attached File:</strong>
-                <a id="modal-file-view" href="#" target="_blank">View File</a> |
-                <a id="modal-file-download" href="#">Download</a>
+            <p id="modal-task-file-row" style="display: none;">
+                <strong>Assignment File:</strong>
+                <a id="modal-task-file-view" href="#" target="_blank">View File</a> |
+                <a id="modal-task-file-download" href="#">Download</a>
             </p>
             <p id="modal-feedback-row" style="display: none;"><strong>Teacher Feedback:</strong> <span id="modal-feedback"></span></p>
         </div>
@@ -261,6 +261,18 @@
                 fbRow.style.display = 'block';
             } else {
                 fbRow.style.display = 'none';
+            }
+
+            const taskFileRow = document.getElementById('modal-task-file-row');
+            if (item.task_file_url) {
+                const taskView = document.getElementById('modal-task-file-view');
+                const taskDownload = document.getElementById('modal-task-file-download');
+                taskView.innerText = `View (${item.task_file_name})`;
+                taskView.href = item.task_file_url;
+                taskDownload.href = `${item.task_file_url}?download=1`;
+                taskFileRow.style.display = 'block';
+            } else {
+                taskFileRow.style.display = 'none';
             }
 
             const form = document.getElementById('modal-upload-form');

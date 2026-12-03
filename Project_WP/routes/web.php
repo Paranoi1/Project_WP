@@ -68,6 +68,8 @@ Route::middleware(['auth', 'admin'])
         Route::delete('/classes/{courseId}/users/{userId}', [CourseUserController::class, 'destroy'])
             ->name('classes.users.destroy');
     });
+
+
 // Teacher routes
 Route::middleware(['auth', 'teacher'])
     ->prefix('teacher')
@@ -75,6 +77,9 @@ Route::middleware(['auth', 'teacher'])
     ->group(function () {
         Route::get('/dashboard', [TeacherController::class, 'index'])
             ->name('dashboard');
+
+        Route::get('/forums', [TeacherController::class, 'forums'])
+            ->name('forums.index');
 
         Route::get('/courses/{course}', [TeacherController::class, 'showCourse'])
             ->name('courses.show');
@@ -87,6 +92,9 @@ Route::middleware(['auth', 'teacher'])
 
         Route::get('/assignments/{assignment}', [TeacherController::class, 'showAssignment'])
             ->name('assignments.show');
+
+        Route::get('/assignments/{assignment}/file', [TeacherController::class, 'downloadAssignmentFile'])
+            ->name('assignments.file');
 
         Route::get('/assignments/{assignment}/students/{student}', [TeacherController::class, 'showStudentSubmission'])
             ->name('assignments.student');
@@ -114,14 +122,10 @@ Route::middleware(['auth', 'teacher'])
 
         Route::get('/submissions/{submission}/file', [TeacherController::class, 'downloadSubmissionFile'])
             ->name('submissions.file');
-        // Route to download submission file 
 
         Route::get('/lectures/{lecture}/file', [TeacherController::class, 'downloadLectureFile'])
             ->name('lectures.file');
-        // Route to download lecture file
     });
-
-
 
 // Student routes
 Route::middleware(['auth', 'student'])
@@ -134,6 +138,9 @@ Route::middleware(['auth', 'student'])
         Route::get('/calendar', [CalendarController::class, 'index'])
             ->name('calendar');
 
+        Route::get('/assignments/{assignment}/file', [StudentController::class, 'downloadAssignmentFile'])
+            ->name('assignments.file');
+
         Route::post('/assignments/{assignment}/submit', [StudentController::class, 'submitAssignment'])
             ->name('assignments.submit');
 
@@ -145,7 +152,6 @@ Route::middleware(['auth', 'student'])
 
         Route::get('/lectures/{lecture}/file', [StudentController::class, 'downloadLectureFile'])
             ->name('lectures.file');
-        // Route to download lecture file
     });
     
 

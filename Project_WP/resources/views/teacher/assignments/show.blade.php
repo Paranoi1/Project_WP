@@ -17,6 +17,13 @@
         <div class="card">
             <p><strong>Course / Group:</strong> {{ $course->crs_title }} &mdash; <strong>Subject:</strong> {{ $module->mod_title }}</p>
             <p><strong>Task Description:</strong> {{ $assignment->sgn_desc }}</p>
+            @if ($assignment->sgn_file_path)
+                <p>
+                    <strong>Task Attachment:</strong> {{ $assignment->sgn_file_name }} &mdash;
+                    <a href="{{ route('teacher.assignments.file', $assignment->sgn_ID) }}" target="_blank">View File</a> |
+                    <a href="{{ route('teacher.assignments.file', ['assignment' => $assignment->sgn_ID, 'download' => 1]) }}">Download</a>
+                </p>
+            @endif
             <p>
                 <strong>Deadline:</strong> {{ $assignment->sgn_deadline?->format('d.m.Y') ?? 'No deadline' }} |
                 <strong>Max Score:</strong> {{ $assignment->sgn_maxScore }}

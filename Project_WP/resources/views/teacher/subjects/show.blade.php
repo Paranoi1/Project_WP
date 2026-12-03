@@ -40,16 +40,16 @@
             <input type="hidden" name="lct_module" value="{{ $module->mod_ID }}">
 
             <label>Title (max 100 chars):</label><br>
-            <input type="text" name="lct_title" maxlength="100" required><br><br>
+            <input type="text" name="lct_title" value="{{ old('lct_title') }}" maxlength="100" required><br><br>
 
             <label>Description / Material Notes (optional if file attached):</label><br>
-            <textarea name="lct_description" rows="3" maxlength="2000"></textarea><br><br>
+            <textarea name="lct_description" rows="3" maxlength="2000">{{ old('lct_description') }}</textarea><br><br>
 
             <label>Attach Material File (PDF, DOCX, slides, etc., max 20 MB):</label><br>
             <input type="file" name="lct_file"><br><br>
 
-            <label>Date:</label><br>
-            <input type="date" name="lct_date" required><br><br>
+            <label>Date (today or future):</label><br>
+            <input type="date" name="lct_date" value="{{ old('lct_date', now()->format('Y-m-d')) }}" min="{{ now()->format('Y-m-d') }}" required><br><br>
 
             <button type="submit" class="btn-blue">Add Lecture / Material</button>
         </form>
@@ -57,18 +57,21 @@
 
     <section>
         <h2>Create Assignment in "{{ $module->mod_title }}"</h2>
-        <form action="{{ route('teacher.assignments.store') }}" method="POST">
+        <form action="{{ route('teacher.assignments.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
             <input type="hidden" name="sgn_module" value="{{ $module->mod_ID }}">
 
             <label>Assignment Title / Description:</label><br>
-            <textarea name="sgn_desc" rows="3" maxlength="200" required></textarea><br><br>
+            <textarea name="sgn_desc" rows="3" maxlength="200" required>{{ old('sgn_desc') }}</textarea><br><br>
 
-            <label>Deadline:</label><br>
-            <input type="date" name="sgn_deadline" required><br><br>
+            <label>Attach Task File (optional, PDF, DOCX, ZIP, etc., max 20 MB):</label><br>
+            <input type="file" name="sgn_file"><br><br>
+
+            <label>Deadline (today or future):</label><br>
+            <input type="date" name="sgn_deadline" value="{{ old('sgn_deadline') }}" min="{{ now()->format('Y-m-d') }}" required><br><br>
 
             <label>Max Score:</label><br>
-            <input type="number" name="sgn_maxScore" value="100" min="1" max="1000" required><br><br>
+            <input type="number" name="sgn_maxScore" value="{{ old('sgn_maxScore', 100) }}" min="1" max="1000" required><br><br>
 
             <button type="submit" class="btn-blue">Publish Assignment</button>
         </form>

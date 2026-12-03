@@ -36,11 +36,21 @@ class TeacherController extends Controller
 
         $courses = $this->getTeacherCourses([
             'modules',
-            'forums.publications.user',
             'users.role',
         ]);
 
         return view('teacher.dashboard', compact('teacher', 'courses'));
+    }
+
+    public function forums(): View
+    {
+        $teacher = Auth::user()->load('role');
+
+        $courses = $this->getTeacherCourses([
+            'forums.publications.user',
+        ]);
+
+        return view('teacher.forums.index', compact('teacher', 'courses'));
     }
 
     public function showCourse(int $courseId): View
@@ -48,7 +58,6 @@ class TeacherController extends Controller
         $course = Course::with([
             'modules.lectures',
             'modules.assignments',
-            'forums.publications.user',
             'users.role',
         ])->findOrFail($courseId);
 
@@ -147,10 +156,11 @@ class TeacherController extends Controller
             'lct_title'       => ['required', 'string', 'max:100'],
             'lct_description' => ['required_without:lct_file', 'nullable', 'string', 'max:2000'],
             'lct_file'        => ['required_without:lct_description', 'nullable', 'file', 'max:20480'],
-            'lct_date'        => ['required', 'date'],
+            'lct_date'        => ['required', 'date', 'after_or_equal:today'],
         ], [
             'lct_description.required_without' => 'Please enter a lecture description or attach a file.',
             'lct_file.required_without'        => 'Please attach a lecture file or enter a description.',
+            'lct_date.after_or_equal'          => 'Lecture date cannot be in the past.',
         ]);
 
         $filePath = null;
@@ -193,16 +203,50 @@ class TeacherController extends Controller
     public function storeAssignment(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'sgn_module'   => 'required|exists:module,mod_ID',
-            'sgn_desc'     => 'required|string|max:200',
-            'sgn_deadline' => 'required|date',
-            'sgn_maxScore' => 'required|integer|min:1|max:1000',
+            'sgn_module'   => ['required', 'exists:module,mod_ID'],
+            'sgn_desc'     => ['required', 'string', 'max:200'],
+            'sgn_file'     => ['nullable', 'file', 'max:20480'],
+            'sgn_deadline' => ['required', 'date', 'after_or_equal:today'],
+            'sgn_maxScore' => ['required', 'integer', 'min:1', 'max:1000'],
+        ], [
+            'sgn_deadline.after_or_equal' => 'Deadline cannot be in the past.',
         ]);
 
-        $data['sgn_publisher'] = Auth::id();
-        Assignment::create($data);
+        $filePath = null;
+        $fileName = null;
+
+        if ($request->hasFile('sgn_file')) {
+            $file = $request->file('sgn_file');
+            $filePath = $file->store('assignments');
+            $fileName = $file->getClientOriginalName();
+        }
+
+        Assignment::create([
+            'sgn_module'    => $data['sgn_module'],
+            'sgn_desc'      => $data['sgn_desc'],
+            'sgn_file_path' => $filePath,
+            'sgn_file_name' => $fileName,
+            'sgn_deadline'  => $data['sgn_deadline'],
+            'sgn_maxScore'  => $data['sgn_maxScore'],
+            'sgn_publisher' => Auth::id(),
+        ]);
 
         return back()->with('success', 'Assignment published in the subject.');
+    }
+
+    public function downloadAssignmentFile(Request $request, int $assignmentId): StreamedResponse
+    {
+        $assignment = Assignment::findOrFail($assignmentId);
+
+        if (!$assignment->sgn_file_path || !Storage::disk('local')->exists($assignment->sgn_file_path)) {
+            abort(404, 'File not found.');
+        }
+
+        if ($request->boolean('download')) {
+            return Storage::disk('local')->download($assignment->sgn_file_path, $assignment->sgn_file_name);
+        }
+
+        return Storage::disk('local')->response($assignment->sgn_file_path, $assignment->sgn_file_name);
     }
 
     public function storeForum(Request $request): RedirectResponse

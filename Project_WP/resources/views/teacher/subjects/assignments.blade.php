@@ -22,16 +22,23 @@
                     ->count();
             @endphp
             <div class="card">
-                <h3>{{ $assignment->sgn_desc }}</h3>
+            <h3>{{ $assignment->sgn_desc }}</h3>
+            @if ($assignment->sgn_file_path)
                 <p>
-                    <strong>Deadline:</strong> {{ $assignment->sgn_deadline?->format('d.m.Y') ?? 'No deadline' }} |
-                    <strong>Max Score:</strong> {{ $assignment->sgn_maxScore }} |
-                    <strong>Submitted:</strong> {{ $submittedCount }} / {{ $totalStudents }} students
+                    <strong>Task File:</strong> {{ $assignment->sgn_file_name }} &mdash;
+                    <a href="{{ route('teacher.assignments.file', $assignment->sgn_ID) }}" target="_blank">View File</a> |
+                    <a href="{{ route('teacher.assignments.file', ['assignment' => $assignment->sgn_ID, 'download' => 1]) }}">Download</a>
                 </p>
-                <a href="{{ route('teacher.assignments.show', $assignment->sgn_ID) }}" class="btn-blue">
-                    Open Assignment &rarr;
-                </a>
-            </div>
+            @endif
+            <p>
+                <strong>Deadline:</strong> {{ $assignment->sgn_deadline?->format('d.m.Y') ?? 'No deadline' }} |
+                <strong>Max Score:</strong> {{ $assignment->sgn_maxScore }} |
+                <strong>Submitted:</strong> {{ $submittedCount }} / {{ $totalStudents }} students
+            </p>
+            <a href="{{ route('teacher.assignments.show', $assignment->sgn_ID) }}" class="btn-blue">
+                Open Assignment &rarr;
+            </a>
+        </div>
         @empty
             <p>No assignments have been created for this subject yet.</p>
         @endforelse

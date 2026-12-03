@@ -24,7 +24,7 @@
             <p>Access your courses and subjects, publish lectures and assignments, grade student work, and manage group forums.</p>
             <div class="btn-group">
                 <a href="{{ route('teacher.dashboard') }}" class="btn-blue">My Courses &amp; Subjects</a>
-                <a href="{{ route('teacher.dashboard') }}#forums" class="btn-gray">Group Forums</a>
+                <a href="{{ route('teacher.forums.index') }}" class="btn-gray">Group Forums</a>
             </div>
         @elseif ($user->role?->rl_name === 'Student')
             <p>Access your course forums, subject lectures, and submit assignments.</p>

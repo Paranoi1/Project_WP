@@ -96,6 +96,10 @@ class StudentController extends Controller
                         'course_title'      => $course->crs_title,
                         'module'            => $module->mod_title,
                         'desc'              => $assignment->sgn_desc,
+                        'task_file_name'    => $assignment->sgn_file_name,
+                        'task_file_url'     => $assignment->sgn_file_path
+                            ? route('student.assignments.file', $assignment->sgn_ID)
+                            : null,
                         'deadline'          => $deadlineFormatted,
                         'max_score'         => $assignment->sgn_maxScore,
                         'status'            => $latestSubmission ? 'submitted' : 'not_submitted',
@@ -103,7 +107,6 @@ class StudentController extends Controller
                         'file_name'         => $latestSubmission?->sbm_file_name,
                         'file_url'          => $latestSubmission?->sbm_file_path
                             ? route('student.submissions.file', $latestSubmission->sbm_ID)
-
                             : null,
                         'score'             => $latestSubmission?->sbm_score,
                         'feedback'          => $latestSubmission?->sbm_feedback,
@@ -181,6 +184,29 @@ class StudentController extends Controller
         ]);
 
         return back()->with('success', 'Assignment submitted successfully.');
+    }
+
+    public function downloadAssignmentFile(Request $request, int $assignmentId): StreamedResponse
+    {
+        $assignment = Assignment::findOrFail($assignmentId);
+
+        $isEnrolled = Auth::user()->courses()
+            ->whereHas('modules', fn($q) => $q->where('mod_ID', $assignment->sgn_module))
+            ->exists();
+
+        if (!$isEnrolled) {
+            abort(403, 'Access denied.');
+        }
+
+        if (!$assignment->sgn_file_path || !Storage::disk('local')->exists($assignment->sgn_file_path)) {
+            abort(404, 'File not found.');
+        }
+
+        if ($request->boolean('download')) {
+            return Storage::disk('local')->download($assignment->sgn_file_path, $assignment->sgn_file_name);
+        }
+
+        return Storage::disk('local')->response($assignment->sgn_file_path, $assignment->sgn_file_name);
     }
 
     public function downloadSubmissionFile(Request $request, int $submissionId): StreamedResponse

@@ -33,19 +33,21 @@ class Assignment extends Model
 	public $timestamps = false;
 
 	protected $casts = [
-		'sgn_deadline' => 'datetime',
-		'sgn_maxScore' => 'int',
-		'sgn_module' => 'int',
-		'sgn_publisher' => 'int'
-	];
+        'sgn_deadline'  => 'datetime',
+        'sgn_maxScore'  => 'int',
+        'sgn_module'    => 'int',
+        'sgn_publisher' => 'int',
+    ];
 
-	protected $fillable = [
-		'sgn_desc',
-		'sgn_deadline',
-		'sgn_maxScore',
-		'sgn_module',
-		'sgn_publisher'
-	];
+    protected $fillable = [
+        'sgn_desc',
+        'sgn_file_path',
+        'sgn_file_name',
+        'sgn_deadline',
+        'sgn_maxScore',
+        'sgn_module',
+        'sgn_publisher',
+    ];
 
 	public function module()
 	{
