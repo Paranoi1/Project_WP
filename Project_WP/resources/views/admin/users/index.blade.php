@@ -63,7 +63,6 @@
 
                 <form method="POST"
                       action="{{ route('admin.classes.users.destroy', [$course->crs_ID, $user->id]) }}"
-                      onsubmit="return confirm('Remove this user from the course?');">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn-red">Remove</button>

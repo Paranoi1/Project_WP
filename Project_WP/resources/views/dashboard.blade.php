@@ -29,9 +29,9 @@
         @elseif ($user->role?->rl_name === 'Student')
             <p>Access your course forums, subject lectures, and submit assignments.</p>
             <div class="btn-group">
-                <a href="{{ route('student.dashboard') }}?tab=courses" class="btn-blue">My Courses &amp; Subjects</a>
-                <a href="{{ route('student.dashboard') }}?tab=assignments" class="btn-blue">My Assignments</a>
-                <a href="{{ route('student.dashboard') }}?tab=calendar" class="btn-gray">Schedule &amp; Deadlines</a>
+                <a href="{{ route('student.dashboard') }}" class="btn-blue">My Courses &amp; Subjects</a>
+                <a href="{{ route('student.assignments.index') }}" class="btn-blue">My Assignments</a>
+                <a href="{{ route('student.schedule') }}" class="btn-gray">Schedule &amp; Deadlines</a>
                 <a href="{{ route('student.calendar') }}" class="btn-gray">My Calendar</a>
             </div>
         @else

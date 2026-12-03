@@ -8,7 +8,6 @@ use App\Models\Lecture;
 use App\Models\Publication;
 use App\Models\Studentassignment;
 use App\Models\Submission;
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,135 +19,162 @@ class StudentController extends Controller
 {
     public function index(): View
     {
-        $user = User::with([
-            'role',
-            'courses.forums.publications.user',
-            'courses.modules.assignments',
-            'courses.modules.lectures',
-            'studentassignments.submissions',
-            'attendances',
-        ])->findOrFail(Auth::id());
+        $user = Auth::user()->load('role');
 
-        $courses = $user->courses;
-        $studentAssignmentsMap = $user->studentassignments->keyBy('stSgn_assignment');
-        $attendancesMap = $user->attendances->keyBy('atd_lecture');
+        $courses = $user->courses()
+            ->with(['modules', 'forums'])
+            ->orderBy('crs_title')
+            ->get();
 
-        $allAssignments = collect();
-        $calendarItems = collect();
-        $coursesPayload = [];
+        return view('student.dashboard', compact('user', 'courses'));
+    }
+
+    public function showCourse(int $courseId): View
+    {
+        $user = Auth::user();
+
+        $course = $user->courses()
+            ->where('course.crs_ID', $courseId)
+            ->with([
+                'forums.publications.user',
+                'modules.lectures.attendances' => fn($q) => $q->where('atd_student', $user->id),
+                'modules.assignments.studentassignments' => fn($q) => $q->where('stSgn_student', $user->id),
+                'modules.assignments.studentassignments.submissions' => fn($q) => $q->orderByDesc('sbm_ID'),
+            ])
+            ->firstOrFail();
+
+        return view('student.courses.show', compact('user', 'course'));
+    }
+
+    public function assignments(): View
+    {
+        $user = Auth::user();
+
+        $courses = $user->courses()
+            ->with([
+                'modules.assignments.studentassignments' => fn($q) => $q->where('stSgn_student', $user->id),
+                'modules.assignments.studentassignments.submissions' => fn($q) => $q->orderByDesc('sbm_ID'),
+            ])
+            ->get();
+
+        $assignments = collect();
 
         foreach ($courses as $course) {
-            $courseForums = $course->forums->map(function ($forum) {
-                $pubs = $forum->publications->map(fn($p) => [
-                    'id'      => $p->pbl_ID,
-                    'title'   => $p->pbl_title,
-                    'content' => $p->pbl_content,
-                    'author'  => $p->user->name ?? 'User',
-                ])->values()->all();
-
-                return [
-                    'id'           => $forum->frm_ID,
-                    'title'        => $forum->frm_title,
-                    'desc'         => $forum->frm_desc,
-                    'publications' => $pubs,
-                ];
-            })->values()->all();
-
-            $modulesData = [];
-
             foreach ($course->modules as $module) {
-                $modLectures = [];
-                $modAssignments = [];
+                foreach ($module->assignments as $assignment) {
+                    $stAssign = $assignment->studentassignments->first();
+                    $latestSubmission = $stAssign?->submissions->first();
 
+                    $assignments->push([
+                        'assignment' => $assignment,
+                        'course'     => $course,
+                        'module'     => $module,
+                        'submitted'  => (bool) $latestSubmission,
+                        'submission' => $latestSubmission,
+                    ]);
+                }
+            }
+        }
+
+        $assignments = $assignments->sortBy(fn($item) => $item['assignment']->sgn_deadline ?? now()->addYears(10))->values();
+
+        return view('student.assignments.index', compact('user', 'assignments'));
+    }
+
+    public function showAssignment(int $assignmentId): View
+    {
+        $user = Auth::user();
+
+        $assignment = Assignment::with(['module.course'])->findOrFail($assignmentId);
+        $module = $assignment->module;
+        $course = $module->course;
+
+        $isEnrolled = $user->courses()
+            ->where('course.crs_ID', $course->crs_ID)
+            ->exists();
+
+        if (!$isEnrolled) {
+            abort(403, 'You are not enrolled in this course.');
+        }
+
+        $studentAssignment = Studentassignment::where('stSgn_student', $user->id)
+            ->where('stSgn_assignment', $assignment->sgn_ID)
+            ->with([
+                'submissions' => fn($q) => $q->orderByDesc('sbm_ID'),
+                'submissions.user',
+            ])
+            ->first();
+
+        $submissions = $studentAssignment ? $studentAssignment->submissions : collect();
+
+        return view('student.assignments.show', compact(
+            'user',
+            'course',
+            'module',
+            'assignment',
+            'submissions'
+        ));
+    }
+
+    public function schedule(): View
+    {
+        $user = Auth::user();
+
+        $courses = $user->courses()
+            ->with(['modules.lectures', 'modules.assignments'])
+            ->get();
+
+        $items = collect();
+
+        foreach ($courses as $course) {
+            foreach ($course->modules as $module) {
                 foreach ($module->lectures as $lecture) {
-                    $lectureDate = $lecture->lct_date ? $lecture->lct_date->format('d.m.Y') : 'No date';
-                    $attRecord = $attendancesMap->get($lecture->lct_ID);
-
-                    $modLectures[] = [
-                        'id'          => $lecture->lct_ID,
-                        'title'       => $lecture->lct_title,
-                        'description' => $lecture->lct_description,
-                        'file_name'   => $lecture->lct_file_name,
-                        'file_url'    => $lecture->lct_file_path
-                            ? route('student.lectures.file', $lecture->lct_ID)
-                            : null,
-                        'date'        => $lectureDate,
-                        'attended'    => (bool) $attRecord,
-                        'entered_at'  => $attRecord ? \Carbon\Carbon::parse($attRecord->atd_enteredAt)->format('H:i') : null,
-                    ];
-
                     if ($lecture->lct_date) {
-                        $calendarItems->push([
+                        $items->push([
                             'sort_date' => $lecture->lct_date->format('Y-m-d'),
-                            'date'      => $lectureDate,
-                            'text'      => "Lecture: {$lecture->lct_title} ({$module->mod_title} / {$course->crs_title})",
+                            'date'      => $lecture->lct_date->format('d.m.Y'),
+                            'type'      => 'Lecture',
+                            'title'     => $lecture->lct_title,
+                            'course'    => $course,
+                            'module'    => $module,
+                            'url'       => route('student.courses.show', $course->crs_ID),
                         ]);
                     }
                 }
 
                 foreach ($module->assignments as $assignment) {
-                    $stAssignment = $studentAssignmentsMap->get($assignment->sgn_ID);
-                    $latestSubmission = $stAssignment?->submissions->sortByDesc('sbm_ID')->first();
-                    $deadlineFormatted = $assignment->sgn_deadline ? $assignment->sgn_deadline->format('d.m.Y') : 'No deadline';
-
-                    $assignmentData = [
-                        'id'                => $assignment->sgn_ID,
-                        'course_title'      => $course->crs_title,
-                        'module'            => $module->mod_title,
-                        'desc'              => $assignment->sgn_desc,
-                        'task_file_name'    => $assignment->sgn_file_name,
-                        'task_file_url'     => $assignment->sgn_file_path
-                            ? route('student.assignments.file', $assignment->sgn_ID)
-                            : null,
-                        'deadline'          => $deadlineFormatted,
-                        'max_score'         => $assignment->sgn_maxScore,
-                        'status'            => $latestSubmission ? 'submitted' : 'not_submitted',
-                        'submitted_content' => $latestSubmission?->sbm_content,
-                        'file_name'         => $latestSubmission?->sbm_file_name,
-                        'file_url'          => $latestSubmission?->sbm_file_path
-                            ? route('student.submissions.file', $latestSubmission->sbm_ID)
-                            : null,
-                        'score'             => $latestSubmission?->sbm_score,
-                        'feedback'          => $latestSubmission?->sbm_feedback,
-                    ];
-
-                    $modAssignments[] = $assignmentData;
-                    $allAssignments->push($assignmentData);
-
                     if ($assignment->sgn_deadline) {
-                        $calendarItems->push([
+                        $items->push([
                             'sort_date' => $assignment->sgn_deadline->format('Y-m-d'),
-                            'date'      => $deadlineFormatted,
-                            'text'      => "Deadline: {$assignment->sgn_desc} ({$module->mod_title})",
+                            'date'      => $assignment->sgn_deadline->format('d.m.Y'),
+                            'type'      => 'Deadline',
+                            'title'     => $assignment->sgn_desc,
+                            'course'    => $course,
+                            'module'    => $module,
+                            'url'       => route('student.assignments.show', $assignment->sgn_ID),
                         ]);
                     }
                 }
-
-                $modulesData[] = [
-                    'id'          => $module->mod_ID,
-                    'title'       => $module->mod_title,
-                    'lectures'    => $modLectures,
-                    'assignments' => $modAssignments,
-                ];
             }
-
-            $coursesPayload[$course->crs_ID] = [
-                'id'          => $course->crs_ID,
-                'title'       => $course->crs_title,
-                'description' => $course->crs_description,
-                'forums'      => $courseForums,
-                'modules'     => $modulesData,
-            ];
         }
 
-        $calendarItems = $calendarItems->sortBy('sort_date')->values();
+        $scheduleItems = $items->sortBy('sort_date')->values();
 
-        return view('student.dashboard', compact('user', 'courses', 'allAssignments', 'calendarItems', 'coursesPayload'));
+        return view('student.schedule.index', compact('user', 'scheduleItems'));
     }
 
     public function submitAssignment(Request $request, int $assignmentId): RedirectResponse
     {
-        $assignment = Assignment::findOrFail($assignmentId);
+        $user = Auth::user();
+        $assignment = Assignment::with('module.course')->findOrFail($assignmentId);
+
+        $isEnrolled = $user->courses()
+            ->where('course.crs_ID', $assignment->module->course->crs_ID)
+            ->exists();
+
+        if (!$isEnrolled) {
+            abort(403, 'You are not enrolled in this course.');
+        }
 
         $data = $request->validate([
             'sbm_content' => ['required_without:sbm_file', 'nullable', 'string', 'max:2000'],
@@ -156,6 +182,11 @@ class StudentController extends Controller
         ], [
             'sbm_content.required_without' => 'Please enter a text answer or attach a file.',
             'sbm_file.required_without'    => 'Please attach a file or enter a text answer.',
+        ]);
+
+        $studentAssignment = Studentassignment::firstOrCreate([
+            'stSgn_student'    => $user->id,
+            'stSgn_assignment' => $assignment->sgn_ID,
         ]);
 
         $filePath = null;
@@ -167,23 +198,43 @@ class StudentController extends Controller
             $fileName = $file->getClientOriginalName();
         }
 
-        $studentAssignment = Studentassignment::firstOrCreate([
-            'stSgn_student'    => Auth::id(),
-            'stSgn_assignment' => $assignment->sgn_ID,
-        ]);
-
         Submission::create([
-            'sbm_content'           => $data['sbm_content'] ?? null,
+            'sbm_studentAssignment' => $studentAssignment->stSgn_ID,
+            'sbm_content'           => $data['sbm_content'] ?? '',
             'sbm_file_path'         => $filePath,
             'sbm_file_name'         => $fileName,
-            'sbm_StudentAssignment' => $studentAssignment->stSgn_ID,
-            'sbm_score'             => null,
-            'sbm_feedback'          => null,
             'sbm_date'              => now(),
-            'sbm_reviewedBy'        => null,
         ]);
 
-        return back()->with('success', 'Assignment submitted successfully.');
+        return back()->with('success', 'Your work has been submitted.');
+    }
+
+    public function storePublication(Request $request, int $forumId): RedirectResponse
+    {
+        $user = Auth::user();
+        $forum = Forum::findOrFail($forumId);
+
+        $isEnrolled = $user->courses()
+            ->where('course.crs_ID', $forum->frm_course)
+            ->exists();
+
+        if (!$isEnrolled) {
+            abort(403, 'You are not enrolled in this course.');
+        }
+
+        $data = $request->validate([
+            'pbl_title'   => ['required', 'string', 'max:100'],
+            'pbl_content' => ['required', 'string', 'max:200'],
+        ]);
+
+        Publication::create([
+            'pbl_forum'     => $forum->frm_ID,
+            'pbl_title'     => $data['pbl_title'],
+            'pbl_content'   => $data['pbl_content'],
+            'pbl_publisher' => $user->id,
+        ]);
+
+        return back()->with('success', 'Message posted to the forum.');
     }
 
     public function downloadAssignmentFile(Request $request, int $assignmentId): StreamedResponse
@@ -213,7 +264,7 @@ class StudentController extends Controller
     {
         $submission = Submission::with('studentassignment')->findOrFail($submissionId);
 
-        if ($submission->studentassignment?->stSgn_student !== Auth::id()) {
+        if ($submission->studentassignment->stSgn_student !== Auth::id()) {
             abort(403, 'Access denied.');
         }
 
@@ -249,25 +300,5 @@ class StudentController extends Controller
         }
 
         return Storage::disk('local')->response($lecture->lct_file_path, $lecture->lct_file_name);
-    }
-    // Route to download lecture file ^
-
-    public function storePublication(Request $request, int $forumId): RedirectResponse
-    {
-        Forum::findOrFail($forumId);
-
-        $data = $request->validate([
-            'pbl_title'   => 'required|string|max:100',
-            'pbl_content' => 'required|string|max:200',
-        ]);
-
-        Publication::create([
-            'pbl_forum'     => $forumId,
-            'pbl_title'     => $data['pbl_title'],
-            'pbl_content'   => $data['pbl_content'],
-            'pbl_publisher' => Auth::id(),
-        ]);
-
-        return back()->with('success', 'Message posted to the course forum.');
     }
 }

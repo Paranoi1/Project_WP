@@ -354,7 +354,7 @@ tr:nth-child(even) td {
     background-color: #f8fafc;
 }
 
-/* Статусы */
+/* Статусы */z
 .status-ok {
     color: #047857;
     font-weight: 700;

@@ -14,21 +14,26 @@ class CalendarController extends Controller
 {
     public function index(Request $request): View
     {
-        // Get the requested month, or use the current month.
-        $month = $request->query('month', now()->format('Y-m'));
+        $month = $request->query('month', now()->month);
+        $year = $request->query('year', now()->year);
 
-        try {
-            $monthDate = Carbon::createFromFormat('!Y-m', $month);
-        } catch (\Throwable $e) {
-            $monthDate = now()->startOfMonth();
-        }
+        // Validate the month and year.
+        $request->validate([
+            'month' => ['sometimes', 'integer', 'between:1,12'],
+            'year' => ['sometimes', 'integer', 'between:2000,2100'],
+        ]);
 
-        if (!$monthDate || $monthDate->format('Y-m') !== $month) {
-            $monthDate = now()->startOfMonth();
-        }
+        $monthDate = Carbon::createFromDate(
+            (int) $year,
+            (int) $month,
+            1
+        );
 
         $monthStart = $monthDate->copy()->startOfMonth();
         $monthEnd = $monthDate->copy()->endOfMonth();
+
+        $calendarStart = $monthStart->copy()->startOfWeek(Carbon::MONDAY);
+        $calendarEnd = $monthEnd->copy()->endOfWeek(Carbon::SUNDAY);
 
         // Include the days from the previous/next month
         // needed to complete the calendar grid.

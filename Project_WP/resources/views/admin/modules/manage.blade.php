@@ -38,7 +38,6 @@
 
                 <form method="POST"
                       action="{{ route('admin.classes.modules.destroy', [$course->crs_ID, $module->mod_ID]) }}"
-                      onsubmit="return confirm('Are you sure you want to delete this subject?')"
                       style="margin-top: 10px;">
                     @csrf
                     @method('DELETE')

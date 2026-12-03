@@ -19,30 +19,61 @@
         <div>
 
             {{-- Calendar header --}}
-            <div class="calendar-header">
-                <h1>
-                    {{ $monthDate->format('F Y') }}
-                </h1>
-                <div>
-                    <a href="{{ route('student.calendar', [
-                        'month' => $monthDate->copy()->subMonth()->format('Y-m')
-                    ]) }}" class="calendar-nav">
-                        &larr; Previous
-                    </a>
+            
+<div class="calendar-header">
+    <div>
+        <p class="text-blue-200 text-sm uppercase tracking-wider">
+            Academic Schedule
+        </p>
 
-                    <a href="{{ route('student.calendar', [
-                        'month' => now()->format('Y-m')
-                    ]) }}" class="calendar-nav">
-                        Today
-                    </a>
+        <h1 class="text-3xl font-bold mt-1">
+            {{ $monthDate->format('F Y') }}
+        </h1>
 
-                    <a href="{{ route('student.calendar', [
-                        'month' => $monthDate->copy()->addMonth()->format('Y-m')
-                    ]) }}" class="calendar-nav">
-                        Next &rarr;
-                    </a>
-                </div>
+        <p class="text-blue-100 text-sm mt-2">
+            Keep track of your lectures and deadlines.
+        </p>
+    </div>
+
+    {{-- Month and year selection --}}
+    <form method="GET"
+          action="{{ route('student.calendar') }}"
+          class="calendar-selector">
+
+        <div>
+                <label for="month" class="calendar-label">Month</label>
+
+                <select name="month" id="month" class="calendar-input">
+                    @foreach (range(1, 12) as $monthNumber)
+                        <option value="{{ $monthNumber }}"
+                            {{ $monthDate->month == $monthNumber ? 'selected' : '' }}>
+                            {{ Carbon\Carbon::create()->month($monthNumber)->format('F') }}
+                        </option>
+                    @endforeach
+                </select>
             </div>
+
+            <div>
+                <label for="year" class="calendar-label">Year</label>
+
+                <input
+                    type="number"
+                    name="year"
+                    id="year"
+                    class="calendar-input year-input"
+                    value="{{ $monthDate->year }}"
+                    min="2000"
+                    max="2100"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="calendar-go">
+                Go
+            </button>
+        </div>
+    </form>
+
 
             {{-- Calendar --}}
             

@@ -69,7 +69,6 @@ Route::middleware(['auth', 'admin'])
             ->name('classes.users.destroy');
     });
 
-
 // Teacher routes
 Route::middleware(['auth', 'teacher'])
     ->prefix('teacher')
@@ -135,6 +134,18 @@ Route::middleware(['auth', 'student'])
         Route::get('/dashboard', [StudentController::class, 'index'])
             ->name('dashboard');
 
+        Route::get('/courses/{course}', [StudentController::class, 'showCourse'])
+            ->name('courses.show');
+
+        Route::get('/assignments', [StudentController::class, 'assignments'])
+            ->name('assignments.index');
+
+        Route::get('/assignments/{assignment}', [StudentController::class, 'showAssignment'])
+            ->name('assignments.show');
+
+        Route::get('/schedule', [StudentController::class, 'schedule'])
+            ->name('schedule');
+
         Route::get('/calendar', [CalendarController::class, 'index'])
             ->name('calendar');
 
@@ -153,6 +164,5 @@ Route::middleware(['auth', 'student'])
         Route::get('/lectures/{lecture}/file', [StudentController::class, 'downloadLectureFile'])
             ->name('lectures.file');
     });
-    
 
 require __DIR__.'/auth.php';
