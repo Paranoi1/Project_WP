@@ -35,11 +35,14 @@ Route::middleware(['auth', 'admin'])
         Route::post('/classes', [ClassController::class, 'store'])
             ->name('classes.store');
 
-        Route::post('/enrollments', [ClassController::class, 'storeEnrollment'])
-            ->name('enrollments.store');
+        Route::get('/users', [ClassController::class, 'usersIndex'])
+            ->name('users.index');
 
         Route::post('/users', [ClassController::class, 'storeUser'])
             ->name('users.store');
+
+        Route::post('/enrollments', [ClassController::class, 'storeEnrollment'])
+            ->name('enrollments.store');
 
         Route::get('/classes/{courseId}/modules', [ModuleController::class, 'index'])
             ->name('classes.modules.index');
@@ -47,10 +50,10 @@ Route::middleware(['auth', 'admin'])
         Route::post('/classes/{courseId}/modules', [ModuleController::class, 'store'])
             ->name('classes.modules.store');
 
-        Route::put('/classes/{courseId}/modules/{moduleId}',[ModuleController::class, 'update'])
+        Route::put('/classes/{courseId}/modules/{moduleId}', [ModuleController::class, 'update'])
             ->name('classes.modules.update');
 
-        Route::delete('/classes/{courseId}/modules/{moduleId}',[ModuleController::class, 'destroy'])
+        Route::delete('/classes/{courseId}/modules/{moduleId}', [ModuleController::class, 'destroy'])
             ->name('classes.modules.destroy');
 
         Route::get('/classes/{courseId}/modules/manage', [ModuleController::class, 'manage'])
@@ -64,12 +67,6 @@ Route::middleware(['auth', 'admin'])
 
         Route::delete('/classes/{courseId}/users/{userId}', [CourseUserController::class, 'destroy'])
             ->name('classes.users.destroy');
-
-        Route::post('/enrollments', [ClassController::class, 'storeEnrollment'])
-            ->name('enrollments.store');
-
-        Route::post('/users', [ClassController::class, 'storeUser'])
-            ->name('users.store');
     });
 // Teacher routes
 Route::middleware(['auth', 'teacher'])
@@ -78,6 +75,21 @@ Route::middleware(['auth', 'teacher'])
     ->group(function () {
         Route::get('/dashboard', [TeacherController::class, 'index'])
             ->name('dashboard');
+
+        Route::get('/courses/{course}', [TeacherController::class, 'showCourse'])
+            ->name('courses.show');
+
+        Route::get('/courses/{course}/subjects/{module}', [TeacherController::class, 'showSubject'])
+            ->name('subjects.show');
+
+        Route::get('/courses/{course}/subjects/{module}/assignments', [TeacherController::class, 'subjectAssignments'])
+            ->name('subjects.assignments');
+
+        Route::get('/assignments/{assignment}', [TeacherController::class, 'showAssignment'])
+            ->name('assignments.show');
+
+        Route::get('/assignments/{assignment}/students/{student}', [TeacherController::class, 'showStudentSubmission'])
+            ->name('assignments.student');
 
         Route::post('/lectures', [TeacherController::class, 'storeLecture'])
             ->name('lectures.store');

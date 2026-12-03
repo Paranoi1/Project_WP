@@ -7,8 +7,10 @@ use App\Models\Attendance;
 use App\Models\Course;
 use App\Models\Forum;
 use App\Models\Lecture;
+use App\Models\Module;
 use App\Models\Publication;
 use App\Models\Submission;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,22 +20,124 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TeacherController extends Controller
 {
+    private function getTeacherCourses(array $relations = [])
+    {
+        $teacher = Auth::user();
+        $assignedCourses = $teacher->courses()->with($relations)->get();
+
+        return $assignedCourses->isNotEmpty()
+            ? $assignedCourses
+            : Course::with($relations)->get();
+    }
+
     public function index(): View
     {
         $teacher = Auth::user()->load('role');
 
-        $relations = [
-            'users.role',
+        $courses = $this->getTeacherCourses([
+            'modules',
             'forums.publications.user',
-            'modules.assignments.studentassignments.user',
-            'modules.assignments.studentassignments.submissions.user',
-            'modules.lectures.attendances.user',
-        ];
-
-        $assignedCourses = $teacher->courses()->with($relations)->get();
-        $courses = $assignedCourses->isNotEmpty() ? $assignedCourses : Course::with($relations)->get();
+            'users.role',
+        ]);
 
         return view('teacher.dashboard', compact('teacher', 'courses'));
+    }
+
+    public function showCourse(int $courseId): View
+    {
+        $course = Course::with([
+            'modules.lectures',
+            'modules.assignments',
+            'forums.publications.user',
+            'users.role',
+        ])->findOrFail($courseId);
+
+        return view('teacher.courses.show', compact('course'));
+    }
+
+    public function showSubject(int $courseId, int $moduleId): View
+    {
+        $course = Course::with(['users.role'])->findOrFail($courseId);
+
+        $module = Module::where('mod_course', $course->crs_ID)
+            ->with([
+                'lectures.attendances.user',
+                'assignments',
+            ])
+            ->findOrFail($moduleId);
+
+        $students = $course->users->filter(fn($u) => $u->role?->rl_name === 'Student');
+
+        return view('teacher.subjects.show', compact('course', 'module', 'students'));
+    }
+
+    public function subjectAssignments(int $courseId, int $moduleId): View
+    {
+        $course = Course::with(['users.role'])->findOrFail($courseId);
+
+        $module = Module::where('mod_course', $course->crs_ID)
+            ->with(['assignments.studentassignments.submissions'])
+            ->findOrFail($moduleId);
+
+        $totalStudents = $course->users
+            ->filter(fn($u) => $u->role?->rl_name === 'Student')
+            ->count();
+
+        return view('teacher.subjects.assignments', compact('course', 'module', 'totalStudents'));
+    }
+
+    public function showAssignment(int $assignmentId): View
+    {
+        $assignment = Assignment::with([
+            'module.course.users.role',
+            'studentassignments.submissions',
+        ])->findOrFail($assignmentId);
+
+        $module = $assignment->module;
+        $course = $module->course;
+
+        $students = $course->users
+            ->filter(fn($u) => $u->role?->rl_name === 'Student')
+            ->sortBy('name')
+            ->values();
+
+        $studentAssignmentsByStudent = $assignment->studentassignments->keyBy('stSgn_student');
+
+        $studentStatuses = $students->map(function ($student) use ($studentAssignmentsByStudent) {
+            $stAssign = $studentAssignmentsByStudent->get($student->id);
+            $latestSubmission = $stAssign?->submissions->sortByDesc('sbm_ID')->first();
+
+            return [
+                'student'    => $student,
+                'submitted'  => (bool) $latestSubmission,
+                'submission' => $latestSubmission,
+            ];
+        });
+
+        return view('teacher.assignments.show', compact('course', 'module', 'assignment', 'studentStatuses'));
+    }
+
+    public function showStudentSubmission(int $assignmentId, int $studentId): View
+    {
+        $assignment = Assignment::with(['module.course'])->findOrFail($assignmentId);
+        $module = $assignment->module;
+        $course = $module->course;
+        $student = User::with('role')->findOrFail($studentId);
+
+        $studentAssignment = $assignment->studentassignments()
+            ->where('stSgn_student', $student->id)
+            ->with(['submissions' => fn($q) => $q->orderByDesc('sbm_ID'), 'submissions.user'])
+            ->first();
+
+        $submissions = $studentAssignment ? $studentAssignment->submissions : collect();
+
+        return view('teacher.assignments.student', compact(
+            'course',
+            'module',
+            'assignment',
+            'student',
+            'submissions'
+        ));
     }
 
     public function storeLecture(Request $request): RedirectResponse
@@ -68,9 +172,8 @@ class TeacherController extends Controller
             'lct_lecturer'    => Auth::id(),
         ]);
 
-        return back()->with('success', 'Lecture added to the subject.');
+        return back()->with('success', 'Lecture / material added to the subject.');
     }
-    // Route to download lecture file ^
 
     public function downloadLectureFile(Request $request, int $lectureId): StreamedResponse
     {
@@ -86,7 +189,6 @@ class TeacherController extends Controller
 
         return Storage::disk('local')->response($lecture->lct_file_path, $lecture->lct_file_name);
     }
-    // Route to download lecture file ^
 
     public function storeAssignment(Request $request): RedirectResponse
     {
@@ -113,7 +215,7 @@ class TeacherController extends Controller
 
         Forum::create($data);
 
-        return back()->with('success', 'Course forum created.');
+        return back()->with('success', 'Forum created for the student group.');
     }
 
     public function storePublication(Request $request): RedirectResponse
@@ -127,7 +229,7 @@ class TeacherController extends Controller
         $data['pbl_publisher'] = Auth::id();
         Publication::create($data);
 
-        return back()->with('success', 'Publication posted to the course forum.');
+        return back()->with('success', 'Publication posted to the forum.');
     }
 
     public function gradeSubmission(Request $request, int $submissionId): RedirectResponse
@@ -146,7 +248,7 @@ class TeacherController extends Controller
             'sbm_reviewedBy' => Auth::id(),
         ]);
 
-        return back()->with('success', 'Submission graded.');
+        return back()->with('success', 'Grade saved.');
     }
 
     public function storeAttendance(Request $request): RedirectResponse
@@ -177,20 +279,18 @@ class TeacherController extends Controller
         return back()->with('success', 'Attendance record removed.');
     }
 
-
     public function downloadSubmissionFile(Request $request, int $submissionId): StreamedResponse
     {
-    $submission = Submission::findOrFail($submissionId);
+        $submission = Submission::findOrFail($submissionId);
 
-    if (!$submission->sbm_file_path || !Storage::disk('local')->exists($submission->sbm_file_path)) {
-        abort(404, 'File not found.');
-    }
+        if (!$submission->sbm_file_path || !Storage::disk('local')->exists($submission->sbm_file_path)) {
+            abort(404, 'File not found.');
+        }
 
-    if ($request->boolean('download')) {
-        return Storage::disk('local')->download($submission->sbm_file_path, $submission->sbm_file_name);
-    }
+        if ($request->boolean('download')) {
+            return Storage::disk('local')->download($submission->sbm_file_path, $submission->sbm_file_name);
+        }
 
-    return Storage::disk('local')->response($submission->sbm_file_path, $submission->sbm_file_name);
+        return Storage::disk('local')->response($submission->sbm_file_path, $submission->sbm_file_name);
     }
-    // Route to download submission file ^
 }

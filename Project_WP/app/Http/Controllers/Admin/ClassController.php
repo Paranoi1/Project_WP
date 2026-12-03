@@ -16,11 +16,18 @@ class ClassController extends Controller
 {
     public function index(): View
     {
-        $courses = Course::with('users')->orderBy('crs_ID', 'desc')->get();
-        $users = User::with('role')->orderBy('id', 'desc')->get();
+        $courses = Course::with(['users', 'modules'])->orderBy('crs_ID', 'desc')->get();
+
+        return view('admin.classes.index', compact('courses'));
+    }
+
+    public function usersIndex(): View
+    {
+        $courses = Course::orderBy('crs_title')->get();
+        $users = User::with(['role', 'courses'])->orderBy('id', 'desc')->get();
         $roles = Role::all();
 
-        return view('admin.classes.index', compact('courses', 'users', 'roles'));
+        return view('admin.users.manage', compact('courses', 'users', 'roles'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -58,7 +65,7 @@ class ClassController extends Controller
         );
 
         return redirect()
-            ->route('admin.classes.index')
+            ->route('admin.users.index')
             ->with('success', 'User enrolled in the course.');
     }
 
@@ -79,7 +86,7 @@ class ClassController extends Controller
         ]);
 
         return redirect()
-            ->route('admin.classes.index')
+            ->route('admin.users.index')
             ->with('success', 'User created successfully.');
     }
 }
