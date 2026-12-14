@@ -10,10 +10,10 @@
         <h1>Schedule &amp; Deadlines ({{ $user->name }})</h1>
         <div class="btn-group">
             <a href="{{ route('dashboard') }}" class="btn-gray">&larr; Back to Dashboard</a>
-            <a href="{{ route('student.dashboard') }}" class="btn-gray">My Courses</a>
-            <a href="{{ route('student.assignments.index') }}" class="btn-gray">My Assignments</a>
-            <a href="{{ route('student.schedule') }}" class="btn-blue">Schedule &amp; Deadlines</a>
-            <a href="{{ route('student.calendar') }}" class="btn-gray">My Calendar &rarr;</a>
+            <a href="{{ route('student.dashboard') }}" class="btn-gray">Courses and Modules</a>
+            <a href="{{ route('student.assignments.index') }}" class="btn-gray">Assignments</a>
+            <a href="{{ route('student.schedule') }}" class="btn-blue">Schedule and Deadlines</a>
+            <a href="{{ route('student.calendar') }}" class="btn-gray">Calendar</a>
         </div>
     </div>
 

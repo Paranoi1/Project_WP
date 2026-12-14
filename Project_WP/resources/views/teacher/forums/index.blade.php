@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Group Forums - Teacher Workspace</title>
+    <title>Forums</title>
     <link rel="stylesheet" href="{{ asset('css/lms.css') }}">
 </head>
 <body>
     <div class="top-nav">
-        <h1>Group Forums ({{ $teacher->name }})</h1>
+        <h1>Forums ({{ $teacher->name }})</h1>
         <div class="btn-group">
-            <a href="{{ route('dashboard') }}" class="btn-gray">&larr; Back to Dashboard</a>
-            <a href="{{ route('teacher.dashboard') }}" class="btn-gray">Go to My Courses &amp; Subjects &rarr;</a>
+            <a href="{{ route('dashboard') }}" class="btn-gray">&larr; Dashboard</a>
+            <a href="{{ route('teacher.dashboard') }}" class="btn-gray">Courses and Modules &rarr;</a>
         </div>
     </div>
 
@@ -29,32 +29,31 @@
     @endif
 
     <section>
-        <h2>Create Forum for Student Group</h2>
-        <p>Create a dedicated forum for a specific student group (e.g., СИТ 3 курс).</p>
+        <h2>Create Forum</h2>
         <form action="{{ route('teacher.forums.store') }}" method="POST">
             @csrf
-            <label>Student Group (Course):</label><br>
+            <label>Course:</label><br>
             <select name="frm_course" required>
                 @foreach ($courses as $course)
                     <option value="{{ $course->crs_ID }}">{{ $course->crs_title }}</option>
                 @endforeach
             </select><br><br>
 
-            <label>Forum Title:</label><br>
+            <label>Title:</label><br>
             <input type="text" name="frm_title" maxlength="100" required><br><br>
 
-            <label>Forum Description:</label><br>
+            <label>Description:</label><br>
             <input type="text" name="frm_desc" maxlength="200" required><br><br>
 
-            <button type="submit" class="btn-blue">Create Group Forum</button>
+            <button type="submit" class="btn-blue">Create Forum</button>
         </form>
     </section>
 
     <section>
-        <h2>Post Message to Forum</h2>
+        <h2>Post Message to a Forum</h2>
         <form action="{{ route('teacher.publications.store') }}" method="POST">
             @csrf
-            <label>Select Group Forum:</label><br>
+            <label>Forum:</label><br>
             <select name="pbl_forum" required>
                 @foreach ($courses as $course)
                     @if ($course->forums->isNotEmpty())
@@ -67,7 +66,7 @@
                 @endforeach
             </select><br><br>
 
-            <label>Post Title:</label><br>
+            <label>Title:</label><br>
             <input type="text" name="pbl_title" maxlength="100" required><br><br>
 
             <label>Content:</label><br>
@@ -80,7 +79,7 @@
     <hr>
 
     <section>
-        <h2>Existing Group Forums</h2>
+        <h2>Existing Forums</h2>
         @php $hasForums = false; @endphp
         @foreach ($courses as $course)
             @foreach ($course->forums as $forum)

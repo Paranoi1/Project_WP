@@ -12,7 +12,7 @@
     </div>
 
     <section>
-        <h2>Your Workspace</h2>
+        <h2>Navigation</h2>
 
         @if ($user->role?->rl_name === 'Admin')
             <p>Manage courses (academic streams), subjects (modules), user accounts, and enrollments.</p>
@@ -21,18 +21,18 @@
                 <a href="{{ route('admin.users.index') }}" class="btn-blue">Manage Users &amp; Enrollments</a>
             </div>
         @elseif ($user->role?->rl_name === 'Teacher')
-            <p>Access your courses and subjects, publish lectures and assignments, grade student work, and manage group forums.</p>
+            <p>Manage courses and modules; Publish lectures and assignments; Grade assignments; Manage forums</p>
             <div class="btn-group">
-                <a href="{{ route('teacher.dashboard') }}" class="btn-blue">My Courses &amp; Subjects</a>
-                <a href="{{ route('teacher.forums.index') }}" class="btn-gray">Group Forums</a>
+                <a href="{{ route('teacher.dashboard') }}" class="btn-blue">Courses and Modules</a>
+                <a href="{{ route('teacher.forums.index') }}" class="btn-gray">Forums</a>
             </div>
         @elseif ($user->role?->rl_name === 'Student')
-            <p>Access your course forums, subject lectures, and submit assignments.</p>
+            <p>Access forums, lectures and submit assignments.</p>
             <div class="btn-group">
-                <a href="{{ route('student.dashboard') }}" class="btn-blue">My Courses &amp; Subjects</a>
-                <a href="{{ route('student.assignments.index') }}" class="btn-blue">My Assignments</a>
-                <a href="{{ route('student.schedule') }}" class="btn-gray">Schedule &amp; Deadlines</a>
-                <a href="{{ route('student.calendar') }}" class="btn-gray">My Calendar</a>
+                <a href="{{ route('student.dashboard') }}" class="btn-gray">Courses and Modules</a>
+                <a href="{{ route('student.assignments.index') }}" class="btn-gray">Assignments</a>
+                <a href="{{ route('student.schedule') }}" class="btn-gray">Schedule and Deadlines</a>
+                <a href="{{ route('student.calendar') }}" class="btn-gray">Calendar</a>
             </div>
         @else
             <p>No actions are available for your current role.</p>
@@ -42,7 +42,7 @@
     <hr>
 
     <div class="btn-group">
-        <a href="{{ route('profile.edit') }}" class="btn-gray">Edit Profile</a>
+        <a href="{{ route('profile.edit') }}" class="btn-blue">Edit Profile</a>
 
         <form method="POST" action="{{ route('logout') }}" style="display: inline;">
             @csrf

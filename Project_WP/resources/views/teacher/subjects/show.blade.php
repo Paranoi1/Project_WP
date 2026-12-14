@@ -2,21 +2,21 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>{{ $module->mod_title }} ({{ $course->crs_title }}) - Teacher</title>
+    <title>{{ $module->mod_title }} ({{ $course->crs_title }})</title>
     <link rel="stylesheet" href="{{ asset('css/lms.css') }}">
 </head>
 <body>
     <div class="top-nav">
         <div class="btn-group">
             <a href="{{ route('teacher.courses.show', $course->crs_ID) }}" class="btn-gray">
-                &larr; Back to Course ({{ $course->crs_title }})
+                &larr; Courses ({{ $course->crs_title }})
             </a>
             <a href="{{ route('teacher.subjects.assignments', [$course->crs_ID, $module->mod_ID]) }}" class="btn-blue">
-                Go to Subject Assignments ({{ $module->assignments->count() }}) &rarr;
+               Manage Assignments ({{ $module->assignments->count() }}) &rarr;
             </a>
         </div>
-        <h1>Subject: {{ $module->mod_title }}</h1>
-        <p><strong>Course / Group:</strong> {{ $course->crs_title }}</p>
+        <h1>Module: {{ $module->mod_title }}</h1>
+        <p><strong>Course:</strong> {{ $course->crs_title }}</p>
     </div>
 
     @if (session('success'))
@@ -34,7 +34,7 @@
     @endif
 
     <section>
-        <h2>Add Lecture / Material to "{{ $module->mod_title }}"</h2>
+        <h2>Add Lecture"{{ $module->mod_title }}"</h2>
         <form action="{{ route('teacher.lectures.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
             <input type="hidden" name="lct_module" value="{{ $module->mod_ID }}">
@@ -42,32 +42,32 @@
             <label>Title (max 100 chars):</label><br>
             <input type="text" name="lct_title" value="{{ old('lct_title') }}" maxlength="100" required><br><br>
 
-            <label>Description / Material Notes (optional if file attached):</label><br>
+            <label>Description:</label><br>
             <textarea name="lct_description" rows="3" maxlength="2000">{{ old('lct_description') }}</textarea><br><br>
 
-            <label>Attach Material File (PDF, DOCX, slides, etc., max 20 MB):</label><br>
+            <label>Attach  File (PDF, DOCX, slides, etc., max 20 MB):</label><br>
             <input type="file" name="lct_file"><br><br>
 
-            <label>Date (today or future):</label><br>
+            <label>Date:</label><br>
             <input type="date" name="lct_date" value="{{ old('lct_date', now()->format('Y-m-d')) }}" min="{{ now()->format('Y-m-d') }}" required><br><br>
 
-            <button type="submit" class="btn-blue">Add Lecture / Material</button>
+            <button type="submit" class="btn-blue">Add Lecture</button>
         </form>
     </section>
 
     <section>
-        <h2>Create Assignment in "{{ $module->mod_title }}"</h2>
+        <h2>Create Assignment</h2>
         <form action="{{ route('teacher.assignments.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
             <input type="hidden" name="sgn_module" value="{{ $module->mod_ID }}">
 
-            <label>Assignment Title / Description:</label><br>
+            <label>Description:</label><br>
             <textarea name="sgn_desc" rows="3" maxlength="200" required>{{ old('sgn_desc') }}</textarea><br><br>
 
-            <label>Attach Task File (optional, PDF, DOCX, ZIP, etc., max 20 MB):</label><br>
+            <label>File:</label><br>
             <input type="file" name="sgn_file"><br><br>
 
-            <label>Deadline (today or future):</label><br>
+            <label>Deadline:</label><br>
             <input type="date" name="sgn_deadline" value="{{ old('sgn_deadline') }}" min="{{ now()->format('Y-m-d') }}" required><br><br>
 
             <label>Max Score:</label><br>
@@ -80,7 +80,7 @@
     <hr>
 
     <section>
-        <h2>Lectures &amp; Materials in "{{ $module->mod_title }}"</h2>
+        <h2>Lectures in "{{ $module->mod_title }}"</h2>
         @forelse ($module->lectures as $lecture)
             @php $attMap = $lecture->attendances->keyBy('atd_student'); @endphp
             <div class="card">
@@ -149,5 +149,6 @@
             <p>No lectures or materials added to this subject yet.</p>
         @endforelse
     </section>
+    
 </body>
 </html>

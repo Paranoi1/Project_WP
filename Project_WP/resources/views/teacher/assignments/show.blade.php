@@ -8,18 +8,18 @@
 <body>
     <div class="top-nav">
         <a href="{{ route('teacher.subjects.assignments', [$course->crs_ID, $module->mod_ID]) }}" class="btn-gray">
-            &larr; Back to Subject Assignments
+            &larr; All Assignments
         </a>
-        <h1>Assignment Details</h1>
+        <h1>All Submission for the Assignment</h1>
     </div>
 
     <section>
         <div class="card">
-            <p><strong>Course / Group:</strong> {{ $course->crs_title }} &mdash; <strong>Subject:</strong> {{ $module->mod_title }}</p>
-            <p><strong>Task Description:</strong> {{ $assignment->sgn_desc }}</p>
+            <p><strong>Course:</strong> {{ $course->crs_title }} &mdash; <strong>Subject:</strong> {{ $module->mod_title }}</p>
+            <p><strong> Description:</strong> {{ $assignment->sgn_desc }}</p>
             @if ($assignment->sgn_file_path)
                 <p>
-                    <strong>Task Attachment:</strong> {{ $assignment->sgn_file_name }} &mdash;
+                    <strong>Attachment:</strong> {{ $assignment->sgn_file_name }} &mdash;
                     <a href="{{ route('teacher.assignments.file', $assignment->sgn_ID) }}" target="_blank">View File</a> |
                     <a href="{{ route('teacher.assignments.file', ['assignment' => $assignment->sgn_ID, 'download' => 1]) }}">Download</a>
                 </p>
@@ -34,7 +34,7 @@
     <hr>
 
     <section>
-        <h2>Student Submissions Status ({{ $studentStatuses->count() }} students)</h2>
+        <h2>Student Submissions ({{ $studentStatuses->count() }} students)</h2>
         <table>
             <thead>
                 <tr>
@@ -75,7 +75,7 @@
                         <td>
                             @if ($row['submitted'])
                                 <a href="{{ route('teacher.assignments.student', [$assignment->sgn_ID, $student->id]) }}" class="btn-blue">
-                                    Open Student Work &amp; Grade &rarr;
+                                    Student's work
                                 </a>
                             @else
                                 <small>Waiting for submission</small>

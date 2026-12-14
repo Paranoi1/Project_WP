@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>My Courses - Teacher Workspace</title>
+    <title>Courses</title>
     <link rel="stylesheet" href="{{ asset('css/lms.css') }}">
 </head>
 <body>
     <div class="top-nav">
-        <h1>My Courses &amp; Subjects ({{ $teacher->name }})</h1>
+        <h1>Courses and modules ({{ $teacher->name }})</h1>
         <div class="btn-group">
-            <a href="{{ route('dashboard') }}" class="btn-gray">&larr; Back to Dashboard</a>
-            <a href="{{ route('teacher.forums.index') }}" class="btn-gray">Go to Group Forums &rarr;</a>
+            <a href="{{ route('dashboard') }}" class="btn-gray">&larr; Dashboard</a>
+            <a href="{{ route('teacher.forums.index') }}" class="btn-gray">Forums &rarr;</a>
         </div>
     </div>
 
@@ -29,8 +29,7 @@
     @endif
 
     <section>
-        <h2>Student Groups (Courses)</h2>
-        <p>Select a course to access its subjects, publish lectures/materials, and manage assignments.</p>
+        <h2>Courses</h2>
 
         @forelse ($courses as $course)
             <div class="card">
@@ -44,7 +43,7 @@
                         <strong>Students:</strong> {{ $course->users->filter(fn($u) => $u->role?->rl_name === 'Student')->count() }}
                     </small>
                 </p>
-                <a href="{{ route('teacher.courses.show', $course->crs_ID) }}" class="btn-blue">Open Course &rarr;</a>
+                <a href="{{ route('teacher.courses.show', $course->crs_ID) }}" class="btn-blue">Open &rarr;</a>
             </div>
         @empty
             <p>No courses are available yet.</p>

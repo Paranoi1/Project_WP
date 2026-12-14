@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>My Courses - Student Portal</title>
+    <title>My Courses</title>
     <link rel="stylesheet" href="{{ asset('css/lms.css') }}">
 </head>
 <body>
@@ -10,15 +10,15 @@
         <h1>Student Portal ({{ $user->name }})</h1>
         <div class="btn-group">
             <a href="{{ route('dashboard') }}" class="btn-gray">&larr; Back to Dashboard</a>
-            <a href="{{ route('student.dashboard') }}" class="btn-blue">My Courses</a>
-            <a href="{{ route('student.assignments.index') }}" class="btn-gray">My Assignments</a>
-            <a href="{{ route('student.schedule') }}" class="btn-gray">Schedule &amp; Deadlines</a>
-            <a href="{{ route('student.calendar') }}" class="btn-gray">My Calendar &rarr;</a>
+            <a href="{{ route('student.dashboard') }}" class="btn-blue">Courses and Modules</a>
+            <a href="{{ route('student.assignments.index') }}" class="btn-gray">Assignments</a>
+            <a href="{{ route('student.schedule') }}" class="btn-gray">Schedule and Deadlines</a>
+            <a href="{{ route('student.calendar') }}" class="btn-gray">Calendar</a>
         </div>
     </div>
 
     <section>
-        <h2>My Enrolled Courses ({{ $courses->count() }})</h2>
+        <h2>Courses ({{ $courses->count() }})</h2>
         @forelse ($courses as $course)
             <div class="card">
                 <h3>{{ $course->crs_title }}</h3>
@@ -34,7 +34,7 @@
                         @endif
                     </small>
                 </p>
-                <a href="{{ route('student.courses.show', $course->crs_ID) }}" class="btn-blue">Open Course &rarr;</a>
+                <a href="{{ route('student.courses.show', $course->crs_ID) }}" class="btn-blue">Course &rarr;</a>
             </div>
         @empty
             <p>You are not enrolled in any courses yet.</p>

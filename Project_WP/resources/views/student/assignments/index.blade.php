@@ -2,18 +2,18 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>My Assignments - Student Portal</title>
+    <title>Assignments</title>
     <link rel="stylesheet" href="{{ asset('css/lms.css') }}">
 </head>
 <body>
     <div class="top-nav">
-        <h1>My Assignments ({{ $assignments->count() }})</h1>
+        <h1>Assignments ({{ $assignments->count() }})</h1>
         <div class="btn-group">
             <a href="{{ route('dashboard') }}" class="btn-gray">&larr; Back to Dashboard</a>
-            <a href="{{ route('student.dashboard') }}" class="btn-gray">My Courses</a>
-            <a href="{{ route('student.assignments.index') }}" class="btn-blue">My Assignments</a>
-            <a href="{{ route('student.schedule') }}" class="btn-gray">Schedule &amp; Deadlines</a>
-            <a href="{{ route('student.calendar') }}" class="btn-gray">My Calendar &rarr;</a>
+            <a href="{{ route('student.dashboard') }}" class="btn-gray">Courses and Modules</a>
+            <a href="{{ route('student.assignments.index') }}" class="btn-blue">Assignments</a>
+            <a href="{{ route('student.schedule') }}" class="btn-gray">Schedule and Deadlines</a>
+            <a href="{{ route('student.calendar') }}" class="btn-gray">Calendar</a>
         </div>
     </div>
 
@@ -41,7 +41,7 @@
                     @endif
                 </p>
                 <a href="{{ route('student.assignments.show', $assignment->sgn_ID) }}" class="btn-blue">
-                    Open Assignment &rarr;
+                    Open &rarr;
                 </a>
             </div>
         @empty

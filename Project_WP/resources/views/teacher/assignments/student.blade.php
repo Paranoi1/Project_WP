@@ -2,18 +2,18 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>{{ $student->name }} - Submission Review</title>
+    <title>{{ $student->name }} - Submission</title>
     <link rel="stylesheet" href="{{ asset('css/lms.css') }}">
 </head>
 <body>
     <div class="top-nav">
         <a href="{{ route('teacher.assignments.show', $assignment->sgn_ID) }}" class="btn-gray">
-            &larr; Back to Assignment
+            &larr; All Assignment Submissions
         </a>
-        <h1>Student Work Review</h1>
+        <h1>Submission Details</h1>
         <p>
             <strong>Student:</strong> {{ $student->name }} ({{ $student->email }})<br>
-            <strong>Course / Subject:</strong> {{ $course->crs_title }} &mdash; {{ $module->mod_title }}<br>
+            <strong>Course:</strong> {{ $course->crs_title }} &mdash; {{ $module->mod_title }}<br>
             <strong>Assignment:</strong> {{ $assignment->sgn_desc }} (Max Score: {{ $assignment->sgn_maxScore }})
         </p>
     </div>
@@ -40,7 +40,7 @@
                     ({{ $sub->sbm_date?->format('d.m.Y H:i') }})
                 </h3>
 
-                <p><strong>Written Answer:</strong></p>
+                <p><strong>Answer:</strong></p>
                 <div class="card-inner">
                     {{ $sub->sbm_content ?: 'No text answer provided.' }}
                 </div>
@@ -58,10 +58,7 @@
 
                 @if ($sub->sbm_score !== null)
                     <p>
-                        <strong>Current Grade:</strong> <span class="status-ok">{{ $sub->sbm_score }} / {{ $assignment->sgn_maxScore }}</span>
-                        @if ($sub->user)
-                            <small>(reviewed by {{ $sub->user->name }})</small>
-                        @endif
+                        <strong>Grade:</strong> <span class="status-ok">{{ $sub->sbm_score }} / {{ $assignment->sgn_maxScore }}</span>
                     </p>
                 @endif
 
@@ -71,7 +68,7 @@
                     <label>Grade (0 &ndash; {{ $assignment->sgn_maxScore }}):</label><br>
                     <input type="number" name="sbm_score" step="0.5" min="0" max="{{ $assignment->sgn_maxScore }}" value="{{ $sub->sbm_score }}" class="input-inline" required><br><br>
 
-                    <label>Teacher Feedback:</label><br>
+                    <label>Feedback:</label><br>
                     <textarea name="sbm_feedback" rows="3" maxlength="200" placeholder="Optional comment for student...">{{ $sub->sbm_feedback }}</textarea><br><br>
 
                     <button type="submit" class="btn-blue">Save Grade</button>
