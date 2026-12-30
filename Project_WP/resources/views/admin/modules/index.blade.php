@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Manage Subjects - {{ $course->crs_title }}</title>
+    <title>Manage modules - {{ $course->crs_title }}</title>
     <link rel="stylesheet" href="{{ asset('css/lms.css') }}">
 </head>
 <body>
     <div class="top-nav">
-        <h1>Module: {{ $course->crs_title }}</h1>
+        <h1>Course: {{ $course->crs_title }}</h1>
         <div class="btn-group">
             <a href="{{ route('admin.classes.index') }}" class="btn-gray">&larr; Courses</a>
-            <a href="{{ route('admin.classes.modules.manage', $course->crs_ID) }}" class="btn-gray">Edit / Delete Subjects</a>
+            <a href="{{ route('admin.classes.modules.manage', $course->crs_ID) }}" class="btn-gray">Edit / Delete Modules</a>
         </div>
     </div>
 
@@ -35,7 +35,7 @@
     <hr>
 
     <section>
-        <h2>Existing Module in {{ $course->crs_title }}</h2>
+        <h2>Existing Subjects in {{ $course->crs_title }}</h2>
         @forelse ($course->modules as $module)
             <div class="card">
                 <strong>{{ $module->mod_title }}</strong> <small>(ID: {{ $module->mod_ID }})</small>

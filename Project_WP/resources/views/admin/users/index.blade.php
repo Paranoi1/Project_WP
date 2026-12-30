@@ -61,8 +61,7 @@
                     <small>{{ $user->email }}</small>
                 </div>
 
-                <form method="POST"
-                      action="{{ route('admin.classes.users.destroy', [$course->crs_ID, $user->id]) }}"
+                <form method="POST" action="{{ route('admin.classes.users.destroy', [$course->crs_ID, $user->id]) }}">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn-red">Remove</button>

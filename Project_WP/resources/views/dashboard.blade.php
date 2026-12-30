@@ -18,11 +18,12 @@
             <div class="btn-group">
                 <a href="{{ route('admin.classes.index') }}" class="btn-gray">Manage Courses</a>
                 <a href="{{ route('admin.users.index') }}" class="btn-gray">Manage Users</a>
+                <a href="{{ route('admin.enquiries.index') }}" class="btn-gray">Inquiries</a>
             </div>
         @elseif ($user->role?->rl_name === 'Teacher')
             <p>Manage courses and modules; Publish lectures and assignments; Grade assignments; Manage forums</p>
             <div class="btn-group">
-                <a href="{{ route('teacher.dashboard') }}" class="btn-blue">Courses and Modules</a>
+                <a href="{{ route('teacher.dashboard') }}" class="btn-gray">Courses and Modules</a>
                 <a href="{{ route('teacher.forums.index') }}" class="btn-gray">Forums</a>
             </div>
         @elseif ($user->role?->rl_name === 'Student')

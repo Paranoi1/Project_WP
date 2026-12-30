@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\ClassController;
 use App\Http\Controllers\Admin\ModuleController;
 use App\Http\Controllers\Admin\CourseUserController;
 use App\Http\Controllers\Student\CalendarController;
+use App\Http\Controllers\Admin\EnquiryController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -40,6 +41,9 @@ Route::middleware(['auth', 'admin'])
 
         Route::post('/users', [ClassController::class, 'storeUser'])
             ->name('users.store');
+
+        Route::get('/enquiries', [EnquiryController::class, 'index'])
+        ->name('enquiries.index');
 
         Route::post('/enrollments', [ClassController::class, 'storeEnrollment'])
             ->name('enrollments.store');
