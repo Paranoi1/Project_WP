@@ -15,10 +15,9 @@
         <h2>Navigation</h2>
 
         @if ($user->role?->rl_name === 'Admin')
-            <p>Manage courses (academic streams), subjects (modules), user accounts, and enrollments.</p>
             <div class="btn-group">
-                <a href="{{ route('admin.classes.index') }}" class="btn-blue">Manage Courses &amp; Subjects</a>
-                <a href="{{ route('admin.users.index') }}" class="btn-blue">Manage Users &amp; Enrollments</a>
+                <a href="{{ route('admin.classes.index') }}" class="btn-gray">Manage Courses</a>
+                <a href="{{ route('admin.users.index') }}" class="btn-gray">Manage Users</a>
             </div>
         @elseif ($user->role?->rl_name === 'Teacher')
             <p>Manage courses and modules; Publish lectures and assignments; Grade assignments; Manage forums</p>

@@ -8,7 +8,7 @@
 <body>
     <div class="top-nav">
         <h1>Manage Members: {{ $course->crs_title }}</h1>
-        <a href="{{ route('admin.classes.index') }}" class="btn-gray">&larr; Back to Courses</a>
+        <a href="{{ route('admin.classes.index') }}" class="btn-gray">&larr; Courses</a>
     </div>
 
     @if (session('success'))

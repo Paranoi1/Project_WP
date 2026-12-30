@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Manage Users &amp; Enrollments - Admin</title>
+    <title>Manage Users - Admin</title>
     <link rel="stylesheet" href="{{ asset('css/lms.css') }}">
 </head>
 <body>
     <div class="top-nav">
-        <h1>Manage Users &amp; Enrollments</h1>
+        <h1>Manage Users</h1>
         <div class="btn-group">
-            <a href="{{ route('dashboard') }}" class="btn-gray">&larr; Back to Dashboard</a>
-            <a href="{{ route('admin.classes.index') }}" class="btn-gray">Go to Courses &amp; Subjects &rarr;</a>
+            <a href="{{ route('dashboard') }}" class="btn-gray">&larr;Dashboard</a>
+            <a href="{{ route('admin.classes.index') }}" class="btn-gray">Courses &rarr;</a>
         </div>
     </div>
 
@@ -47,7 +47,7 @@
     </section>
 
     <section>
-        <h2>Enroll User in Course</h2>
+        <h2>Enroll User in a Course</h2>
         <form method="POST" action="{{ route('admin.enrollments.store') }}">
             @csrf
             <div class="btn-group">

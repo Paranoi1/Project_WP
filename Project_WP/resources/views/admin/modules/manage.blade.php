@@ -8,7 +8,7 @@
 <body>
     <div class="top-nav">
         <h1>Edit / Delete Subjects: {{ $course->crs_title }}</h1>
-        <a href="{{ route('admin.classes.modules.index', $course->crs_ID) }}" class="btn-gray">&larr; Back to Subjects</a>
+        <a href="{{ route('admin.classes.modules.index', $course->crs_ID) }}" class="btn-gray">&larr; Subjects</a>
     </div>
 
     @if (session('success'))

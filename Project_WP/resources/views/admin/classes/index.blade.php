@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Manage Courses &amp; Subjects - Admin</title>
+    <title>Manage Courses - Admin</title>
     <link rel="stylesheet" href="{{ asset('css/lms.css') }}">
 </head>
 <body>
     <div class="top-nav">
-        <h1>Manage Courses &amp; Subjects</h1>
+        <h1>Manage Courses</h1>
         <div class="btn-group">
-            <a href="{{ route('dashboard') }}" class="btn-gray">&larr; Back to Dashboard</a>
-            <a href="{{ route('admin.users.index') }}" class="btn-gray">Go to Users &amp; Enrollments &rarr;</a>
+            <a href="{{ route('dashboard') }}" class="btn-gray">&larr; Dashboard</a>
+            <a href="{{ route('admin.users.index') }}" class="btn-gray">Users&rarr;</a>
         </div>
     </div>
 
@@ -29,10 +29,10 @@
     @endif
 
     <section>
-        <h2>Create New Course (Academic Group / Stream)</h2>
+        <h2>Create New Course</h2>
         <form method="POST" action="{{ route('admin.classes.store') }}">
             @csrf
-            <label for="crs_title">Course Name (e.g., СИТ 3 курс):</label><br>
+            <label for="crs_title">Name:</label><br>
             <input type="text" name="crs_title" id="crs_title" value="{{ old('crs_title') }}" maxlength="100" required><br><br>
 
             <label for="crs_description">Description:</label><br>
@@ -55,8 +55,8 @@
                 <p><small><strong>Subjects:</strong> {{ $course->modules->pluck('mod_title')->join(', ') ?: 'None' }}</small></p>
                 <p><small><strong>Enrolled:</strong> {{ $course->users->pluck('name')->join(', ') ?: 'No users enrolled' }}</small></p>
                 <div class="btn-group">
-                    <a href="{{ route('admin.classes.modules.index', $course->crs_ID) }}" class="btn-blue">Manage Subjects (Modules)</a>
-                    <a href="{{ route('admin.classes.users.index', $course->crs_ID) }}" class="btn-gray">Manage Course Members</a>
+                    <a href="{{ route('admin.classes.modules.index', $course->crs_ID) }}" class="btn-blue">Modules</a>
+                    <a href="{{ route('admin.classes.users.index', $course->crs_ID) }}" class="btn-gray">Manage Members</a>
                 </div>
             </div>
         @empty
